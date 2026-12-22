@@ -161,10 +161,7 @@ body{padding-bottom:30px}#hint{position:fixed;left:0;right:0;bottom:0;z-index:9;
  #samp[hidden]{display:none!important}
  body:has([data-w=s].on){padding-bottom:env(safe-area-inset-bottom,0)}
  #hint{display:none}
- body>.p:first-child{flex-wrap:nowrap;overflow-x:auto}
- body>.p:first-child>*{flex:none}
  body>.p:first-child h1,#title{display:none}
- #pp{order:-1}
  #mobileNav{grid-template-columns:repeat(2,minmax(0,1fr))}
  #mobileNav button{min-height:32px;padding:4px}
  body:has([data-w=s].on)[data-mobile-panel=wave] #layout{display:flex;flex-direction:column}
@@ -230,9 +227,18 @@ input.hs{-webkit-appearance:none;appearance:none;display:block;width:100%;flex-b
 input.hs[hidden]{display:none}
 input.hs::-webkit-slider-thumb{-webkit-appearance:none;width:64px;height:24px;background:var(--b);border:3px solid;border-color:var(--w) var(--g) var(--g) var(--w)}
 input.hs::-moz-range-thumb{width:58px;height:18px;border-radius:0;background:var(--b);border:3px solid var(--w)}
+.nw{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.brk{display:none}
+@media(max-width:700px), (pointer:coarse) and (max-width:900px){
+ body>.p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+ .brk{display:block;flex-basis:100%;height:0;margin-top:-4px}
+ body>.p:first-child [data-a=ws]{flex:1}
+ body>.p:first-child input{width:46px}
+ #msg:empty,#kbmsg:empty{display:none}
+}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
-<button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button>Tempo<input id="bpm" type="number" value="90" min="40" max="240">Swing %<input id="swing" type="number" value="0" min="0" max="100"><span id="kbmsg"></span></div>
+<button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
 <nav id="mobileNav" aria-label="Mobile workspace"><button type="button" data-mobile="wave" class="on">Edit + pads</button><button type="button" data-mobile="samples">Sample Browser</button></nav>
 <div id="layout"><div id="views"><div id="samp"><div id="main"><div class="p" id="tabs"></div><canvas id="mini"></canvas>
 <div id="editor" hidden><button data-fold="wavep">▼ Waveform</button><div class="p" id="wavep"><div id="wrap"><canvas id="wave"></canvas><div id="heads"></div></div><div id="grip" aria-label="Resize waveform"></div><button data-a="zin">Zoom in</button><button data-a="zout">Zoom out</button><button data-a="zreg">Zoom to region</button><button data-a="zall">Show all</button><div class="sb"><button data-a="left" aria-label="Scroll left">&lt;</button><div id="track"><div id="thumb"></div></div><button data-a="right" aria-label="Scroll right">&gt;</button></div></div><div id="subtabs"><button type="button" data-sub="wave">Wave</button><button type="button" data-sub="sample">Sample</button><button type="button" data-sub="region">Region</button><button type="button" data-sub="eq">EQ</button><button type="button" data-sub="play">Playing</button><button type="button" data-sub="edit">Edit</button></div><button data-fold="rctl">▼ Region settings</button><div class="p" id="rctl"></div><button data-fold="sctl">▼ Sample settings</button><div class="p" id="sctl"></div></div><div id="synth" class="p" hidden></div></div><aside><div id="sgrip" aria-label="Resize sample browser"></div><button id="stog" aria-label="Collapse sample browser">◄</button><div class="p"><button data-a="folder">Choose sample folder</button><button data-a="reconnect" id="recon" hidden></button><input type="file" id="dir" webkitdirectory multiple hidden><input id="find" placeholder="Search sounds" style="width:220px"><div id="files"></div></div>
