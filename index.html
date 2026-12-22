@@ -241,6 +241,9 @@ input[type=color]{-webkit-appearance:none;appearance:none;background:none;border
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
 input[type=color]::-moz-color-swatch{border:0;border-radius:0}
+#wrap,#wrap canvas{touch-action:none}
+@media(pointer:coarse){#tlw,#scroll{touch-action:pan-x pan-y}}
+#ruler,#rr{background-color:color-mix(in srgb,var(--d),#000 55%)!important}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
@@ -696,7 +699,7 @@ function drawRoll(){const s=rollS;$('#roll').style.display=s?'block':'none';$('#
  $('#bar').innerHTML=`<button data-a="close">Back to playlist</button><span>${esc(s.name)}</span>${ms(s,tracks().indexOf(s))}<button data-a="vel" class="${velMode?'on':''}">Velocity</button>Bars${num('bars',rc.bars)}Snap${opt('snap',snap,[[0,'Off (free)'],[4,'1/4'],[2,'1/8'],[4/3,'1/8 triplet'],[1,'1/16'],[2/3,'1/16 triplet'],[.5,'1/32']])}`;
  const sc=$('#scroll'),g=$('#grid'),H=Math.max(320,innerHeight-sc.getBoundingClientRect().top-40);sc.style.height=sc.style.maxHeight=H+'px';
  shown=rec?Math.max(rc.bars,Math.floor((ac.currentTime-rec.t0)/rec.sd/16)+1):rc.bars;
- RH=s.midi?20:Math.max(20,(H-20)/16);const rows=s.midi?HI-LO+1:Math.max(16,s.regions.length);SW=Math.max(20,(sc.clientWidth-64)/(Math.min(shown,4)*16));
+ RH=s.midi?20:Math.max(20,(H-20)/16);const rows=s.midi?HI-LO+1:Math.max(16,s.regions.length);SW=Math.max(20,(sc.clientWidth-64)/(Math.min(shown,4)*16));SW=Math.max(6,SW*PR);
  const line=(c,w,n)=>`repeating-linear-gradient(${n||90}deg,${c} 0 ${w<9?1:1}px,#0000 1px ${w}px)`;
  $('#rr').style.width=shown*16*SW+'px';
  g.style.cssText=`width:${shown*16*SW}px;height:${rows*RH}px;background:${line('#fff',16*SW)},${line('#fff8',4*SW)},${line('#fff3',(snap||1)*SW)},${line('#fff3',RH,180)}`;
@@ -1089,7 +1092,31 @@ ui();restoreFolder();restoreAuto();
 // phones only allow sound after a finished tap, not on finger-down
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 let unlocked=false;
-function unlockAudio(){const c=ctx();if(unlocked&&c.state==='running')return;const n=c.createBufferSource();n.buffer=c.createBuffer(1,1,22050);n.connect(c.destination);n.start();unlocked=true}
+function unlockAudio(){const c=ctx();if(unlocked&&c.state==='running')return;const n=c.createBufferSource();n.buffer=c.createBuffer(1,1,22050);n.connect(c.destination);n.start();unlocked=true;
+ // a silent loop keeps the phone's audio output awake between hits
+ const k=c.createBufferSource();k.buffer=c.createBuffer(1,c.sampleRate,c.sampleRate);k.loop=true;k.connect(c.destination);k.start()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&unlocked){const c=ctx();c.suspend().then(()=>c.resume()).catch(()=>{})}});
 for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,unlockAudio,true);
+// two-finger pinch: waveform, playlist, piano roll
+var PR=1;let notesBefore=null;
+addEventListener('pointerdown',e=>{if(e.isPrimary&&rc&&e.target.closest?.('#grid'))notesBefore=rc.notes.map(n=>({...n}))},true);
+document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;
+ const sel=['#wrap','#tlw','#scroll'].find(q=>[...e.touches].every(t=>t.target.closest?.(q)));if(!sel)return;
+ const gap=t=>Math.max(20,Math.abs(t[0].clientX-t[1].clientX)),mid=t=>(t[0].clientX+t[1].clientX)/2;
+ const d0=gap(e.touches),m=mid(e.touches);
+ // cancel whatever the first finger had started
+ try{window.onpointerup?.({clientX:m,clientY:e.touches[0].clientY,pointerId:-1})}catch(x){}
+ window.onpointermove=window.onpointerup=null;$('#box')?.remove();
+ let move;
+ if(sel==='#wrap'){if(drag){if(drag.a!=null){reg().a=drag.a;reg().b=drag.b}drag=null}
+  const [a,b]=smp().v,w=$('#wave').getBoundingClientRect(),anchor=a+(m-w.left)/w.width*(b-a);
+  move=t=>{const span=(b-a)*d0/gap(t);view(anchor-(mid(t)-w.left)/w.width*span,span)}}
+ else if(sel==='#tlw'){const z=BW;move=t=>zoomList(z*gap(t)/d0/BW,mid(t))}
+ else{if(notesBefore&&rc){rc.notes=notesBefore;drawRoll()}const z=PR;
+  move=t=>{const sc=$('#scroll'),x=mid(t)-sc.getBoundingClientRect().left-64,at=(sc.scrollLeft+x)/SW;PR=Math.max(.3,Math.min(5,z*gap(t)/d0));drawRoll();$('#scroll').scrollLeft=at*SW-x}}
+ const targets=new Set([...e.touches].map(t=>t.target));
+ const onMove=ev=>{ev.preventDefault();if(ev.touches.length===2)move(ev.touches)};
+ const end=()=>targets.forEach(n=>{n.removeEventListener('touchmove',onMove);n.removeEventListener('touchend',end);n.removeEventListener('touchcancel',end)});
+ targets.forEach(n=>{n.addEventListener('touchmove',onMove,{passive:false});n.addEventListener('touchend',end);n.addEventListener('touchcancel',end)})},{passive:true});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
