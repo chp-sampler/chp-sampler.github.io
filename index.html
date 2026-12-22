@@ -322,6 +322,23 @@ body:not(:has([data-w=s].on)) #layout{padding-bottom:env(safe-area-inset-bottom,
 b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(--d)!important;align-self:stretch;box-sizing:border-box;flex:none}
 @media(max-width:700px), (pointer:coarse) and (max-width:900px){b:has(+#ruler){width:80px!important}}
 </style></head><body>
+<script>
+(()=>{
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+ if(!ios||app)return;
+ window.GATED=true;
+ document.body.insertAdjacentHTML('afterbegin',`<style>body>:not(#gate){display:none!important}
+ #gate{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--b);display:flex;padding:24px}
+ #gate>div{margin:auto;max-width:360px;font-size:14px;line-height:1.6}#gate li{margin-bottom:10px}</style>
+ <div id="gate"><div><h1>CHP</h1><p>Add CHP to your Home Screen to use it on iPhone or iPad.</p>
+ <ol><li>Tap the Share button. In Safari it may be inside the ••• menu.</li>
+ <li>Choose “Add to Home Screen”. Scroll down if you don’t see it.</li>
+ <li>Keep “Open as Web App” on if shown, then tap Add.</li>
+ <li>Open CHP from its new icon.</li></ol>
+ <p>No “Add to Home Screen”? Open this page in Safari.</p></div></div>`);
+})();
+</script>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
 <nav id="mobileNav" aria-label="Mobile workspace"><button type="button" data-mobile="wave" class="on">Edit + pads</button><button type="button" data-mobile="samples">Sample Browser</button></nav>
@@ -331,6 +348,7 @@ b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(
 <div id="mix" hidden></div><div id="win" hidden><div class="p" id="list"></div>
 <div class="p" id="roll"><div id="bar"></div><div id="scroll"><div id="rr"><i id="rh"></i></div><div id="grid"></div></div></div></div></div><div id="side"><button data-fold="pads">▼ Pads</button><div id="pads"></div></div></div>
 <script>
+if(window.GATED)throw new Error('Add to Home Screen to run CHP');
 const win=document.querySelector('#win'),$=s=>document.querySelector(s)||win.querySelector(s);let pop=null;
 const KEYS=[...'1234QWERASDFZXCV5678TYUIGHJKBNM,90-=OP[]L;\'\\./`<'],CODES=KEYS.map(k=>/\d/.test(k)?'Digit'+k:/[A-Z]/.test(k)?'Key'+k:{',':'Comma','-':'Minus','=':'Equal','[':'BracketLeft',']':'BracketRight',';':'Semicolon',"'":'Quote','\\':'Backslash','.':'Period','/':'Slash','`':'Backquote','<':'IntlBackslash'}[k]);
 let head=0,start=0,loop=null,psnap=1,pz=0,velMode=false,page=0;
@@ -1329,4 +1347,38 @@ document.addEventListener('pointerdown',e=>{if(!e.isTrusted||e.pointerType!=='to
  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
 let lastNote=null;
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script>
+(()=>{
+ if(window.GATED)return;
+ const q=s=>document.querySelector(s),at=e=>document.elementFromPoint(e.clientX,e.clientY);
+ function zoomRoll(f,cx){const sc=q('#scroll'),x=cx-sc.getBoundingClientRect().left-64,pos=(sc.scrollLeft+x)/SW;
+  PR=Math.max(.3,Math.min(5,PR*f));drawRoll();sc.scrollLeft=pos*SW-x}
+ // f above 1 zooms in
+ function pinch(area,f,cx){
+  if(area.id==='list')zoomList(f,cx);
+  else if(area.id==='scroll')zoomRoll(f,cx);
+  else zoom(1/f,time({clientX:cx}))}
+
+ // Chrome, Edge, Firefox: a trackpad pinch arrives as ctrl + wheel
+ addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;
+  const area=at(e)?.closest('#list,#scroll');if(!area)return;
+  e.preventDefault();e.stopPropagation();
+  const d=Math.max(-50,Math.min(50,e.deltaY*(e.deltaMode?16:1)));
+  pinch(area,Math.exp(-d*.01),e.clientX)},{capture:true,passive:false});
+
+ // Safari on Mac: a trackpad pinch arrives as gesture events instead
+ let fingers=0;
+ for(const n of['touchstart','touchend','touchcancel'])addEventListener(n,e=>fingers=e.touches.length,{capture:true,passive:true});
+ addEventListener('gesturestart',e=>{
+  if(fingers)return; // touch screens already have their own pinch
+  const area=at(e)?.closest('#list,#scroll,#wrap');if(!area)return;
+  e.preventDefault();
+  const node=e.target;let last=1;
+  // listen on the starting element: it keeps getting events even after a redraw removes it
+  const move=g=>{g.preventDefault();pinch(area,g.scale/last,g.clientX);last=g.scale};
+  const end=()=>{node.removeEventListener('gesturechange',move);node.removeEventListener('gestureend',end)};
+  node.addEventListener('gesturechange',move);node.addEventListener('gestureend',end)},true);
+})();
+</script>
+</body></html>
