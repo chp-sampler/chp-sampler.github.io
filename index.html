@@ -319,6 +319,8 @@ body:not(:has([data-w=s].on)) #layout{padding-bottom:env(safe-area-inset-bottom,
  body[data-sub=wave] #editor>#rctl{display:none!important}
 }
 @media(pointer:coarse){#grid .n{overflow:visible}#grid .n::after{width:8px;right:0;top:0;bottom:0;background:#0007}}
+b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(--d)!important;align-self:stretch;box-sizing:border-box;flex:none}
+@media(max-width:700px), (pointer:coarse) and (max-width:900px){b:has(+#ruler){width:80px!important}}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
@@ -457,8 +459,8 @@ function play(){endRec();stop();const sd=15/bpm(),end=Math.ceil(Math.max(16,...t
  const tick=()=>{while(t0+step*sd<ac.currentTime+.15){const x=pos(step),t=t0+step*sd;if(metro&&Math.floor(x)%4==0)blip(t,Math.floor(x)%16==0);for(const s of tracks())for(const c of s.clips)for(const n of c.notes){const a=c.at*16+n.s;if(n.s<0||n.s>=c.bars*16||!(Math.floor(a+1e-6)==Math.floor(x)||(!step&&a<x&&a+n.l>x)))continue;const on=Math.max(swung(a),x);fire(s,n.r,t+(on-x)*sd,(swung(a+Math.min(n.l,c.bars*16-n.s))-on)*sd,n.vel)}step++}};
  tick();timer=setInterval(tick,30)}
 const now16=()=>song?song.pos(Math.max(0,(ac.currentTime-song.t0)*bpm()/15)):head;
-var playFrom=0,keepPos=false;try{keepPos=localStorage.getItem('chp-resume')==='1'}catch(e){}
-function pause(){const on=!!song,at=on?now16():head;endRec();stop();if(on){head=keepPos?at:playFrom;drawList()}ui()}
+var playFrom=0,keepPos=false;try{keepPos=localStorage.getItem('chp-resume2')==='1'}catch(e){}
+function pause(){const on=!!song,at=on?now16():head;endRec();stop();if(on){head=keepPos?at:start;drawList()}ui()}
 addEventListener('input',e=>{if(e.target.id=='bpm')document.body.style.setProperty('--mt',120/bpm()+'s')});
 function blip(t,hi){if(!offline)document.body.style.setProperty('--mt',120/bpm()+'s');const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=hi?1760:1180;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.035)}
 function record(){if(rec){endRec();return ui()}if(!tracks().length)return;stop();if(!metro){metro=true;syncToggles()}const roll=!!rollS,from=roll?0:Math.floor(head/16);
@@ -910,7 +912,8 @@ $('#grid').onpointerdown=e=>{if(!e.button&&e.pointerType!=='touch'&&!e.target.ma
  const done=()=>onpointermove=onpointerup=null;
  if(!n){const base=e.shiftKey||e.ctrlKey||e.metaKey?[...sel]:[];sel=new Set(base);drawRoll();let box;
   onpointermove=m=>{if(!box&&Math.hypot(m.clientX-x,m.clientY-y)<5)return;box??=document.body.appendChild(Object.assign(document.createElement('div'),{id:'box'}));const l=Math.min(x,m.clientX),R_=Math.max(x,m.clientX),t=Math.min(y,m.clientY),bt=Math.max(y,m.clientY);box.style.cssText=`left:${l}px;top:${t}px;width:${R_-l}px;height:${bt-t}px`;sel=new Set(base);g.querySelectorAll('.n').forEach(el=>{const q=el.getBoundingClientRect(),o=rc.notes[el.dataset.n];if(q.left<R_&&q.right>l&&q.top<bt&&q.bottom>t)sel.add(o);el.classList.toggle('sel',sel.has(o))})};
-  onpointerup=m=>{done();if(box)return box.remove();if(!m||velMode||base.length)return;const nn={r,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?r<LO||r>HI:!s.regions[r])||p<0||p>=rc.bars*16)return;rc.notes.push(nn);sel=new Set([nn]);fire(s,r,0,.2);drawRoll()};return}
+  const t0=e.timeStamp,touch=e.pointerType==='touch';
+  onpointerup=m=>{done();if(box)return box.remove();if(!m||m.pointerId===-1||velMode||base.length)return;if(touch&&(hadMenu||m.timeStamp-t0>350||Math.hypot(m.clientX-x,m.clientY-y)>8))return;const nn={r,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?r<LO||r>HI:!s.regions[r])||p<0||p>=rc.bars*16)return;rc.notes.push(nn);sel=new Set([nn]);fire(s,r,0,.2);drawRoll()};return}
  if(n&&(e.shiftKey||e.ctrlKey||e.metaKey)){sel.has(n)?sel.delete(n):sel.add(n);return drawRoll()}
  if(tap&&tap.n==n&&e.timeStamp-tap.t<400){tap=null;rc.notes.splice(rc.notes.indexOf(n),1);sel.delete(n);return drawRoll()}tap={n,t:e.timeStamp};
  const nw=e.target.clientWidth,size=e.offsetX>nw-(e.pointerType==='touch'?Math.min(24,nw*.45):Math.min(8,nw/3));
@@ -963,7 +966,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.ctrlKey||e.met
 async function newProject(){if(tracks().length&&!await ask('Start a new project? Unsaved changes will be lost.','New project'))return;
  endRec();stop();S=[];M=[];keys=KEYS.map((label,i)=>({label,code:CODES[i]}));cur=R=page=head=start=0;loop=kb=binding=rollS=spot=last=null;csel=new Set;cclip=[];clip=[];sel.clear();held={};nextGroup=1;
  resetBuses();mixSync();$('#bpm').value=90;$('#swing').value=0;setName('');say('');fileSig=null;hist=[];redo=[];base=null;show('s')}
-const headMenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[[(keepPos?'■':'□')+' Resume where stopped',()=>{keepPos=!keepPos;try{localStorage.setItem('chp-resume',keepPos?'1':'0')}catch(e){}}],['Go to start',()=>{const on=song;endRec();stop();head=start=loop?loop[0]*16:0;if(on)play();ui()}]])};
+const headMenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[[(keepPos?'■':'□')+' Resume where stopped',()=>{keepPos=!keepPos;try{localStorage.setItem('chp-resume2',keepPos?'1':'0')}catch(e){}}],['Go to start',()=>{const on=song;endRec();stop();head=start=loop?loop[0]*16:0;if(on)play();ui()}]])};
 $('#rr').oncontextmenu=headMenu;
 // ---- mixer: a channel per sample and MIDI sound, 4 buses, master
 const mkCh=name=>({name,vol:100,pan:0,eq:flat(),fx:{}});
@@ -1267,7 +1270,7 @@ const rawDraw=drawList;drawList=function(...a){const l=$('#layout'),y=l.scrollTo
 // touch: press and hold does what right-click does
 let lp,lpTouch=false;
 const lpStop=()=>{clearTimeout(lp?.t);lp=null};
-function lpFire(){const{x,y,el,d,clip}=lp;lp=null;
+function lpFire(){const{x,y,el,d,clip,id}=lp;fired={x,y,id};lp=null;
  try{window.onpointerup?.({pointerId:-1,clientX:x,clientY:y})}catch(e){}window.onpointermove=window.onpointerup=null;$('#box')?.remove();navigator.vibrate?.(15);
  const ev={clientX:x,clientY:y,preventDefault(){}},o={bubbles:true,cancelable:true,clientX:x,clientY:y};
  if(d)return trackMenu(ev,d.tab?S[d.tab]:d.inst?M[d.inst]:tracks()[d.trk]);
@@ -1275,12 +1278,14 @@ function lpFire(){const{x,y,el,d,clip}=lp;lp=null;
  if(el.closest('#wrap')){if(drag){if(drag.a!=null){reg().a=drag.a;reg().b=drag.b}drag=null}const at=time(ev),hit=smp().regions.find(r=>at>=r.a&&at<=r.b),sm=smp();if(hit&&y-$('#wave').getBoundingClientRect().top<26)return menu(x,y,[['Delete region',()=>delRegion(sm,hit)]]);if(!smp().regions.some(r=>at>=r.a&&at<=r.b))waveMenu(ev);return}
  const n=el.isConnected?el:document.elementFromPoint(x,y);
  n?.dispatchEvent(n.closest('#grid')?new PointerEvent('pointerdown',{...o,button:2,pointerType:'mouse'}):new MouseEvent('contextmenu',o))}
-addEventListener('pointerdown',e=>{if(!e.isTrusted)return;lpStop();lpTouch=e.pointerType==='touch';const el=e.target;
+let hadMenu=false,fired=null;
+addEventListener('pointerdown',e=>{if(!e.isTrusted)return;hadMenu=!!$('#menu');fired=null;lpStop();lpTouch=e.pointerType==='touch';const el=e.target;
  if(!lpTouch||!e.isPrimary||el.closest('#menu,input,select,textarea,[data-pad],[data-note],[data-k],[data-ms],[data-fxopen],[data-key],#rr,.peq,.vs,.cl,.qpot'))return;
  const q=el.closest('#ruler')?.getBoundingClientRect();if(q&&!el.closest('#cur')&&e.clientY<=q.top+q.height/2)return;
  const n=el.closest('[data-tab],[data-inst],[data-trk]'),cl=el.closest('.cl'),tr=cl?.closest('.tr[data-l]'),t=tr&&tracks()[tr.dataset.l];
- lp={x:e.clientX,y:e.clientY,id:e.pointerId,el,d:n&&{...n.dataset},clip:t&&[t,t.clips[cl.dataset.c]],t:setTimeout(lpFire,450)}},true);
-addEventListener('pointermove',e=>{if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)lpStop()},true);
+ lp={x:e.clientX,y:e.clientY,id:e.pointerId,el,d:n&&{...n.dataset},clip:t&&[t,t.clips[cl.dataset.c]],t:setTimeout(lpFire,el.closest('#grid')?600:450)}},true);
+addEventListener('pointermove',e=>{if(fired&&e.pointerId===fired.id&&Math.hypot(e.clientX-fired.x,e.clientY-fired.y)>12){fired=null;$('#menu')?.remove()}
+ if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)lpStop()},true);
 for(const n of['pointerup','pointercancel','touchstart'])addEventListener(n,e=>{if(n!=='touchstart'||e.touches.length>1)lpStop()},true);
 // Android fires its own long-press menu too; keep only ours
 addEventListener('contextmenu',e=>{if(e.isTrusted&&lpTouch){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -1319,7 +1324,9 @@ document.addEventListener('pointerdown',e=>{if(!e.isTrusted||e.pointerType!=='to
   const d=(u.clientX-x)/SW,dx=snap?Math.round(d/snap)*snap:d,dr=Math.round((u.clientY-y)/RH)*(m?-1:1),end=rc.bars*16;
   for(const g of group){if(size)g.o.l=Math.max(snap||.25,Math.min(end-g.s,g.l+dx));
    else{g.o.s=Math.max(0,Math.min(end-g.l,g.s+dx));g.o.r=Math.max(m?LO:0,Math.min(m?HI:rollS.regions.length-1,g.r+dr))}}drawRoll()};
- const up=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ const t0=e.timeStamp,up=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+  if(moved||u.type!=='pointerup'||u.timeStamp-t0>350)return;if(lastNote&&lastNote.n===n&&u.timeStamp-lastNote.t<400){lastNote=null;rc.notes.splice(rc.notes.indexOf(n),1);sel.delete(n);drawRoll()}else lastNote={n,t:u.timeStamp}};
  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
+let lastNote=null;
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
