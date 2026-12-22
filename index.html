@@ -285,6 +285,8 @@ body:not(:has([data-w=s].on)) #layout{flex:1 1 0;min-height:0;overflow:auto;over
 @media(pointer:coarse){html,body{overflow:hidden}body{touch-action:manipulation}input,select,textarea{font-size:16px!important}}
 @media(pointer:fine){#tlw+input.hs{display:none}#tlw{scrollbar-width:auto}#tlw::-webkit-scrollbar{display:block}}
 @media(pointer:coarse){#tlw{scrollbar-width:none}#tlw::-webkit-scrollbar{display:none}}
+#cur{z-index:8!important}
+#cur::before{top:var(--sy,0)!important;height:18px!important;background:color-mix(in srgb,var(--accent),#fff 30%)!important;pointer-events:auto!important;touch-action:none}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
@@ -415,17 +417,18 @@ function up(id){const v=held[id],n=rec?.live[id];if(n){n.l=Math.max(.25,(ac.curr
 function stop(){clearInterval(timer);song=null;voices.forEach(v=>kill(v));$('#head')?.remove()}
 function play(){endRec();stop();const sd=15/bpm(),end=Math.ceil(Math.max(16,...tracks().flatMap(s=>s.clips.map(c=>(c.at+c.bars)*16)))),A=loop&&loop[0]*16,B=loop&&loop[1]*16;
  let from=Math.floor(head),step=0,base=0;if(loop){if(from<A||from>=B)from=A}else if(from>=end)from=0;
- let la=A,lb=B;const pos=n=>{const p=from+n-base;return lb?(p<lb?p:la+(p-lb)%(lb-la)):Math.max(0,p%end)},t0=ctx().currentTime+.1;song={t0,pos,
+ let la=A,lb=B;const pos=n=>{const p=from+n-base;return lb?(p<lb?p:la+(p-lb)%(lb-la)):Math.max(0,p%end)},t0=ctx().currentTime+.1;playFrom=from;song={t0,pos,
   // pick up a changed loop without restarting the sound
   relo(){let x=pos(step);la=loop&&loop[0]*16;lb=loop&&loop[1]*16;if(loop&&(x<la||x>=lb))x=la;from=x;base=step}};
  const tick=()=>{while(t0+step*sd<ac.currentTime+.15){const x=pos(step),t=t0+step*sd;if(metro&&Math.floor(x)%4==0)blip(t,Math.floor(x)%16==0);for(const s of tracks())for(const c of s.clips)for(const n of c.notes){const a=c.at*16+n.s;if(n.s<0||n.s>=c.bars*16||!(Math.floor(a+1e-6)==Math.floor(x)||(!step&&a<x&&a+n.l>x)))continue;const on=Math.max(swung(a),x);fire(s,n.r,t+(on-x)*sd,(swung(a+Math.min(n.l,c.bars*16-n.s))-on)*sd,n.vel)}step++}};
  tick();timer=setInterval(tick,30)}
 const now16=()=>song?song.pos(Math.max(0,(ac.currentTime-song.t0)*bpm()/15)):head;
-function pause(){endRec();stop();ui()}
+var playFrom=0,keepPos=false;
+function pause(){const on=!!song;endRec();stop();if(on&&!keepPos){head=playFrom;drawList()}ui()}
 addEventListener('input',e=>{if(e.target.id=='bpm')document.body.style.setProperty('--mt',120/bpm()+'s')});
 function blip(t,hi){if(!offline)document.body.style.setProperty('--mt',120/bpm()+'s');const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=hi?1760:1180;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.035)}
 function record(){if(rec){endRec();return ui()}if(!tracks().length)return;stop();if(!metro){metro=true;syncToggles()}const roll=!!rollS,from=roll?0:Math.floor(head/16);
- const c=ctx(),sd=15/bpm(),start=c.currentTime+.1;rec={s:rollS,c:roll?rc:null,from,sd,t0:start+16*sd,notes:[],live:{},beat:0};
+ const c=ctx(),sd=15/bpm(),start=c.currentTime+.5;rec={s:rollS,c:roll?rc:null,from,sd,t0:start+16*sd,notes:[],live:{},beat:0};
  for(const s of roll?[rollS]:tracks())for(const k of roll?[rc]:s.clips)k.notes.forEach(n=>{const at=(roll?0:(k.at-from)*16)+n.s;if(at>=0&&n.s>=0&&n.s<k.bars*16)fire(s,n.r,rec.t0+swung(at)*sd,n.l*sd,n.vel)});
  rec.tm=setInterval(()=>{while(start+rec.beat*4*sd<c.currentTime+.15){if(metro)blip(start+rec.beat*4*sd,rec.beat%4==0);rec.beat++}},30);ui()}
 function endRec(){if(!rec)return;Object.keys(rec.live).forEach(up);clearInterval(rec.tm);const{c,from,notes}=rec;rec=null;stop();say('');
@@ -914,7 +917,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.ctrlKey||e.met
 async function newProject(){if(tracks().length&&!await ask('Start a new project? Unsaved changes will be lost.','New project'))return;
  endRec();stop();S=[];M=[];keys=KEYS.map((label,i)=>({label,code:CODES[i]}));cur=R=page=head=start=0;loop=kb=binding=rollS=spot=last=null;csel=new Set;cclip=[];clip=[];sel.clear();held={};nextGroup=1;
  resetBuses();mixSync();$('#bpm').value=90;$('#swing').value=0;setName('');say('');fileSig=null;hist=[];redo=[];base=null;show('s')}
-const headMenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[['Go to start',()=>{const on=song;endRec();stop();head=start=loop?loop[0]*16:0;if(on)play();ui()}]])};
+const headMenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[[(keepPos?'■':'□')+' Resume where stopped',()=>{keepPos=!keepPos}],['Go to start',()=>{const on=song;endRec();stop();head=start=loop?loop[0]*16:0;if(on)play();ui()}]])};
 $('#rr').oncontextmenu=headMenu;
 // ---- mixer: a channel per sample and MIDI sound, 4 buses, master
 const mkCh=name=>({name,vol:100,pan:0,eq:flat(),fx:{}});
@@ -956,7 +959,7 @@ process([x],[out],p){const on=p.on[0]>.5,gain=on?p.gain[0]:1,ceil=p.ceil[0],rel=
   this.buf[0][i]=l;this.buf[1][i]=r;this.need[i]=on&&peak>ceil?ceil/peak:1;let m=1;for(let k=0;k<n;k++)if(this.need[k]<m)m=this.need[k];
   this.env=Math.min(m,this.env+(1-this.env)*rel);this.sum+=this.env-this.avg[i];this.avg[i]=this.env;const o=(i+1)%n,g=Math.min(1,this.sum/n);
   for(let c=0;c<out.length;c++){const v=this.buf[c][o]*g;out[c][j]=on?Math.max(-ceil,Math.min(ceil,v)):v}this.i=o}return true}})`;
-function loadDuck(){if(duck)return;duck=1;const w=ctx().audioWorklet,add=u=>w.addModule(u).then(()=>{duckURL=u});
+function loadDuck(){if(duck)return;/* built-in effects everywhere, so all browsers match */duck=3;setTimeout(mixSync);return;const w=ctx().audioWorklet,add=u=>w.addModule(u).then(()=>{duckURL=u});
  (w?add(URL.createObjectURL(new Blob([DUCK],{type:'text/javascript'}))).catch(()=>add('data:text/javascript,'+encodeURIComponent(DUCK))):Promise.reject()).then(()=>duck=2,()=>duck=3).then(()=>mixSync())}
 const fxBox=a=>({in:a.createGain(),out:a.createGain(),osc:[],stop(){this.osc.forEach(o=>o.stop());this.out.disconnect()}});
 function lfo(a,f,type,dest){const o=a.createOscillator(),g=a.createGain();o.type=type;o.connect(g).connect(dest);o.start();f.osc.push(o);return{o,g}}
@@ -1000,10 +1003,12 @@ function chan(t){let c=chains.get(t);if(c)return c;const a=ctx(),e=eqChain(t.eq)
 function syncCh(t){const c=chains.get(t);if(!c)return;const s=(p,v)=>offline?p.value=v:p.setTargetAtTime(v,ac.currentTime,.015);let changed=false;
  eqSet(c.nodes,t.eq,offline);s(c.g.gain,level(t));s(c.p.pan,(t.pan||0)/100);c.sends.forEach(g=>g&&s(g.mute.gain,audible(t)?1:0));
  if(t==MX&&duck>1&&!offline){const p=fxOf(t,'limit');
-  if(!c.lim){c.p.disconnect();if(duck==2){c.lim=new AudioWorkletNode(ac,'chp-limit',{outputChannelCount:[2]});c.p.connect(c.lim).connect(c.an)}else{c.lim=ac.createWaveShaper();c.p.connect(c.lim).connect(c.an)}}
+  if(!c.lim){c.p.disconnect();if(duck==2){c.lim=new AudioWorkletNode(ac,'chp-limit',{outputChannelCount:[2]});c.p.connect(c.lim).connect(c.an)}else{c.lim=ac.createGain();c.cp=ac.createDynamicsCompressor();c.post=ac.createGain();c.clip=ac.createWaveShaper();c.p.connect(c.lim).connect(c.cp).connect(c.post).connect(c.clip).connect(c.an)}}
   const db=v=>10**(v/20);
   if(duck==2){const g=n=>c.lim.parameters.get(n);s(g('gain'),db(p.lm_gain));s(g('ceil'),db(p.lm_ceil));s(g('rel'),p.lm_rel/1000);g('on').value=p.on?1:0}
-  else{const top=db(p.lm_ceil),boost=db(p.lm_gain);c.lim.curve=p.on?Float32Array.from({length:2049},(_,i)=>Math.max(-top,Math.min(top,(i/1024-1)*boost))):null}}
+  else{const on=!!p.on,top=on?p.lm_ceil:0,cp=c.cp;s(c.lim.gain,on?db(p.lm_gain):1);cp.knee.value=0;cp.attack.value=.002;s(cp.threshold,top);s(cp.ratio,on?20:1);s(cp.release,p.lm_rel/1000);
+   s(c.post.gain,on?db(.6*top*.95):1);
+   const key=on?top:'off';if(c.clipAt!==key){c.clipAt=key;const m=db(top);c.clip.curve=on?Float32Array.from({length:2049},(_,i)=>Math.max(-m,Math.min(m,i/1024-1))):null}}}
  for(const n of FXN){const p=dry?null:t.fx?.[n];let f=c.fx[n];
   if(!p?.on){if(f){f.stop();delete c.fx[n];changed=true}continue}
   if((n=='side'||n=='comp')&&duck<2){loadDuck();continue}
@@ -1228,5 +1233,7 @@ const qb=document.createElement('div');qb.id='qbar';
 qb.innerHTML='<button type="button">Quantize</button><select aria-label="Grid"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option></select><select aria-label="Strength"><option value="1">100%</option><option value=".75">75%</option><option value=".5">50%</option><option value=".25">25%</option></select>';
 $('#scroll').before(qb);
 qb.querySelector('button').onclick=()=>{if(!rc)return;const[g,p]=[...qb.querySelectorAll('select')].map(n=>+n.value);for(const n of rc.notes)n.s+=(Math.round(n.s/g)*g-n.s)*p;drawRoll()};
+// keep the playhead handle in view while the playlist scrolls down
+document.addEventListener('scroll',e=>{if(e.target.id==='tlw')e.target.style.setProperty('--sy',e.target.scrollTop+'px')},true);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
