@@ -296,6 +296,17 @@ body:not(:has([data-w=s].on)) #padsbtn{display:none}
  .vs i{position:absolute;left:0;right:0;background:var(--b);border:3px solid;border-color:var(--w) var(--g) var(--g) var(--w);box-sizing:border-box}
  #tlw+input.hs{clear:both}
 }
+.qpot{display:inline-flex;align-items:center;gap:4px;margin:0 8px;touch-action:none;cursor:ns-resize;vertical-align:middle}
+.qpot i{width:34px;height:34px;border-radius:50%;border:2px solid var(--w);background:linear-gradient(var(--accent),var(--accent)) 50% 2px/3px 12px no-repeat var(--d)}
+.qpot b{font-size:10px;min-width:48px}
+body:not(:has([data-w=s].on)){height:var(--vh,100dvh)!important}
+body:not(:has([data-w=s].on)) #layout{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+@media(pointer:coarse){
+ *{scrollbar-width:none!important}
+ *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+ #track{display:none!important}
+ .cl::before,.cl::after{width:12px;background:#0005}
+}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
@@ -335,17 +346,11 @@ function drawEq(c){const e=target(c.dataset.eq).eq,x=c.getContext('2d');c.width=
  points(e).forEach(([px,py],i)=>{const X=Math.max(0,Math.min(EW-7,Math.round(px)-3)),Y=Math.round(py)-3;x.fillStyle=ACC();x.fillRect(X,Y,7,7);x.fillStyle='#000';x.fillText(['L','1','2','3','H'][i],X+1,Y+6.5)})}
 const eqPick=(c,m)=>{const q=c.getBoundingClientRect(),x=(m.clientX-q.left)/q.width*EW,y=(m.clientY-q.top)/q.height*EH,d=points(target(c.dataset.eq).eq).map(p=>Math.hypot(p[0]-x,p[1]-y));return{x,y,i:d.indexOf(Math.min(...d))}};
 function eqDone(c){const o=c.dataset.eq,t=target(o);o=='r'?liveSoon(t):busSync(t);drawEq(c)}
-function eqDrag(c,e){const{i}=eqPick(c,e),eq=target(c.dataset.eq).eq,b=(i-1)*3;
+function eqDrag(c,e){const{i}=eqPick(c,e);eqSel[c.dataset.eq]=i;setTimeout(qShow);const eq=target(c.dataset.eq).eq,b=(i-1)*3;
  const set=m=>{if(m.pointerId!==e.pointerId)return;const{x,y}=eqPick(c,m);if(i==0)eq[0]=x<4?0:xf(x);else if(i==4)eq[10]=x>EW-4?0:xf(x);else{eq[1+b]=xf(x);eq[2+b]=Math.round(Math.max(-18,Math.min(18,(EH/2-y)/(EH/2-4)*18)))}eqDone(c)};
- const stop=u=>{if(!u||u.pointerId===e.pointerId){clearTimeout(t);onpointermove=onpointerup=null}};let t;
+ const stop=u=>{if(!u||u.pointerId===e.pointerId){onpointermove=onpointerup=null}};
  if(e.pointerType!=='touch'){set(e);onpointermove=set;onpointerup=stop;return}
- // touch: drag moves the point; hold first, then drag up or down for width
- let mode='',y0=e.clientY,v0=i==0?slope(eq[11]):i==4?slope(eq[12]):eq[i*3];
- t=setTimeout(()=>{mode='q';navigator.vibrate?.(15);say('Width: drag up or down')},400);
- onpointermove=m=>{if(m.pointerId!==e.pointerId)return;if(!mode){if(Math.hypot(m.clientX-e.clientX,m.clientY-y0)<6)return;clearTimeout(t);mode='move'}
-  if(mode=='move')return set(m);const d=y0-m.clientY;
-  if(i==0||i==4)eq[i?12:11]=Math.max(1,Math.min(4,v0+Math.round(d/30)));else eq[i*3]=Math.max(.3,Math.min(12,v0*Math.exp(d*.015)));eqDone(c)};
- onpointerup=u=>{if(mode=='q')say('');stop(u)}}
+ let moved=false;onpointermove=m=>{if(m.pointerId!==e.pointerId||(!moved&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<6))return;moved=true;set(m)};onpointerup=stop}
 let swipe=0;
 addEventListener('wheel',e=>{const c=e.target.closest?.('.peq');if(!c)return;e.preventDefault();const{i}=eqPick(c,e),eq=target(c.dataset.eq).eq;
  if(i==0||i==4){swipe-=e.deltaY;if(Math.abs(swipe)<40)return;const k=i?12:11;eq[k]=Math.max(1,Math.min(4,slope(eq[k])+Math.sign(swipe)));swipe=0}else eq[i*3]=Math.max(.3,Math.min(12,eq[i*3]*Math.exp(-e.deltaY*.003)));eqDone(c)},{passive:false});
@@ -465,7 +470,7 @@ const tag=(k,v)=>/_(att|rel)$/.test(k)?v+' ms':k=='cp_ratio'?v+':1':k=='cp_thr'|
 const LABEL={vol:'Level',pan:'Pan',semi:'Pitch',fine:'Fine',shift:'Shift',cutoff:'Cutoff',a:'Attack',d:'Decay',s:'Sustain',r_:'Release',amt:'Amount'};
 const target=o=>o=='c'?mch:o[0]=='x'?fxEdit(mch,o.slice(2)):o=='s'?smp():o=='m'?kb:reg();
 const knob=(k,r,o='r')=>`<span class="kw">${LABEL[k]}<span class="dial"><span class="knob" data-k="${k}" data-o="${o}" style="--a:${turn(k,r[k])*270-135}deg"></span></span><output>${tag(k,r[k])}</output></span>`;
-const eqUI=o=>`<canvas class="peq" data-eq="${o}" title="Drag to move a point. Two-finger swipe up or down: peak width, or L and H steepness."></canvas><button data-a="flat" data-o="${o}">Flat</button>`;
+const eqUI=o=>`<canvas class="peq" data-eq="${o}" title="Drag to move a point. Two-finger swipe up or down: peak width, or L and H steepness."></canvas><span class="qpot" data-q="${o}"><i></i><b>Q</b></span><button data-a="flat" data-o="${o}">Flat</button>`;
 function apply(o,t){if(o=='c'||o[0]=='x'){chan(mch);syncCh(mch)}else if(o=='r')live(t);else if(o=='s')busSync(t);else{busSync(t);voices.forEach(v=>{if(v.s!=t)return;v.f.frequency.setTargetAtTime(hz(t.cutoff),ac.currentTime,.01);if(t.type=='osc')v.n.frequency.setTargetAtTime(440*2**((v.num-69+(t.fine||0)/100)/12),ac.currentTime,.01)});drawEnv()}}
 function drawEnv(){const e=$('#env');if(!e||!kb)return;const{a,d,s,r_}=kb,hold=600,total=a+d+hold+r_,x=ms=>ms/total*500,y=v=>100-v*85,top=y(s/100);
  e.innerHTML=`<polygon fill="var(--accent)3" stroke="var(--accent)" stroke-width="2" points="0,100 ${x(a)},${y(1)} ${x(a+d)},${top} ${x(a+d+hold)},${top} 500,100"/><text x="496" y="14" text-anchor="end" fill="#fff" font-size="12">${{vol:'VOLUME',cut:'CUTOFF',pitch:'PITCH'}[kb.dest]} ENVELOPE</text>`}
@@ -555,7 +560,7 @@ $('#list').onpointerdown=e=>{clearTimeout(tapWait);if(e.target.id=='cur'||(e.tar
   onpointermove=m=>{const l=Math.min(x,m.clientX),r=Math.max(x,m.clientX),top=Math.min(y,m.clientY),bot=Math.max(y,m.clientY);box.style.cssText=`left:${l}px;top:${top}px;width:${r-l}px;height:${bot-top}px`;csel=new Set(base);
    $('#list').querySelectorAll('.cl').forEach(n=>{const b=n.getBoundingClientRect(),hit=b.left<r&&b.right>l&&b.top<bot&&b.bottom>top,c=tracks()[n.parentNode.dataset.l].clips[n.dataset.c];if(hit)csel.add(c);n.classList.toggle('sel',csel.has(c))})};
   onpointerup=()=>{box.remove();stopDrag()};return}
- const bx=el.getBoundingClientRect(),edge=e.clientX-bx.left<8?'l':bx.right-e.clientX<8?'r':'';
+ const bx=el.getBoundingClientRect(),hz=e.pointerType==='touch'?Math.min(24,bx.width*.35):8,edge=e.clientX-bx.left<hz?'l':bx.right-e.clientX<hz?'r':'';
  const c=s.clips[el.dataset.c];if(!(e.shiftKey||e.ctrlKey||e.metaKey)&&last?.c==c&&e.timeStamp-last.t<400)return openRoll(s,c);last={c,t:e.timeStamp};
  if(e.shiftKey||e.ctrlKey||e.metaKey)csel.has(c)?csel.delete(c):csel.add(c);else if(!csel.has(c))csel=new Set([c]);drawList();
  const sn=v=>psnap?Math.round(v/psnap)*psnap:v;
@@ -565,7 +570,8 @@ $('#list').onpointerdown=e=>{clearTimeout(tapWait);if(e.target.id=='cur'||(e.tar
  onpointermove=m=>{const d=sn((m.clientX-x)/BW);if(d)last=null;if(d==moved)return;
   const ok=group.every((o,i)=>{const at=starts[i]+d;return at>=0&&at+o.c.bars<=64&&!o.s.clips.some(k=>!csel.has(k)&&at<k.at+k.bars-1e-6&&k.at<at+o.c.bars-1e-6)});
   if(ok){moved=d;group.forEach((o,i)=>o.c.at=starts[i]+d);drawList()}};
- onpointerup=stopDrag};
+ const y0=e.clientY;onpointerup=u=>{stopDrag();if(!u||u.pointerType!=='touch'||Math.hypot(u.clientX-x,u.clientY-y0)>8)return;
+  tapWait=setTimeout(()=>menu(u.clientX,u.clientY,[['Duplicate',()=>dupClip(s,c)],['Edit in piano roll',()=>openRoll(s,c)],['Delete',()=>{s.clips=s.clips.filter(k=>k!==c);drawList()}]]),350)}};
 function draw(){const c=$('#wave');if(!c.clientWidth)return;const s=smp(),x=c.getContext('2d'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,d=s.buf.getChannelData(s.chan=='right'&&s.buf.numberOfChannels>1?1:0),[v0,v1]=s.v,X=a=>(a-v0)/(v1-v0)*W,dur=s.buf.duration;
  $('#thumb').style.cssText=`left:${v0/dur*100}%;width:${(v1-v0)/dur*100}%`;
  x.fillStyle='#a8a8a8';const sr=s.buf.sampleRate,q=(v1-v0)*sr/W,o=v0*sr;for(let i=0;i<W;i++){let m=0;for(let j=Math.floor(o+i*q);j<o+(i+1)*q;j+=Math.max(1,q/100|0))m=Math.max(m,Math.abs(d[j]||0));x.fillRect(i,H/2-m*H/2,1,m*H||1)}
@@ -579,7 +585,7 @@ function fadeHit(e){if(e.offsetY>=18)return;const s=smp(),[v0,v1]=s.v,X=a=>(a-v0
  for(const i of[R]){const r=s.regions[i],[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);if(X(r.b)-X(r.a)<56)continue;if(x>=A-2&&x<=A+14)return{i,side:'fi'};if(x>=Z-14&&x<=Z+2)return{i,side:'fo'}}}
 let drag;const wave=$('#wave'),time=e=>{const b=wave.getBoundingClientRect(),[v0,v1]=smp().v;return v0+Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))*(v1-v0)};
 function view(a,span){const s=smp(),dur=s.buf.duration;span=Math.max(Math.min(.005,dur),Math.min(dur,span));a=Math.max(0,Math.min(dur-span,a));s.v=[a,a+span];draw()}
-const zoom=(f,at)=>{const[a,b]=smp().v;at??=(a+b)/2;view(at-(at-a)*f,(b-a)*f)};
+const zoom=(f,at)=>{const[a,b]=smp().v,r=reg();if(at==null&&r){const n=(b-a)*f;return view((r.a+r.b)/2-n/2,n)}at??=(a+b)/2;view(at-(at-a)*f,(b-a)*f)};
 wave.addEventListener('wheel',e=>{e.preventDefault();const[a,b]=smp().v;if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))view(a+(e.deltaX||e.deltaY)*(b-a)/wave.clientWidth,b-a);else zoom(Math.exp(e.deltaY*(e.ctrlKey?.01:.002)),time(e))},{passive:false});
 wave.onpointerdown=e=>{if(e.button)return;const t=time(e),s=smp(),tol=(s.v[1]-s.v[0])*8/wave.clientWidth,near=r=>Math.abs(t-r.a)<tol?'a':Math.abs(t-r.b)<tol?'b':null;
  let i=near(reg())?R:s.regions.findIndex(near);if(i<0)i=t>=reg().a&&t<=reg().b?R:s.regions.findIndex(r=>t>=r.a&&t<=r.b);
@@ -759,7 +765,7 @@ mq.addEventListener('change',syncLayout);syncLayout();
 document.querySelector('#mobileNav')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-mobile]');if(b)setMobilePanel(b.dataset.mobile);
 });
-function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['Preferences…',openPreferences],['New',newProject],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Save as a zip package',()=>saveProject(false,'.zip')],['Export stems…',stemDialog],['Load sample…',()=>$('#file').click()],['Open file…',()=>$('#proj').click()]])}
+function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['Preferences…',openPreferences],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['New',newProject],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Save as a zip package',()=>saveProject(false,'.zip')],['Export stems…',stemDialog],['Load sample…',()=>$('#file').click()],['Open file…',()=>$('#proj').click()]])}
 $('#stog').onclick=()=>{const min=$('#samp').classList.toggle('min');$('#stog').textContent=min?'►':'◄';draw0()};
 const draw0=()=>{if(S.length)draw()};
 $('#sgrip').onpointerdown=()=>{if($('#samp').classList.contains('min'))return;onpointermove=m=>{$('#samp').style.setProperty('--sw',Math.max(180,Math.min(innerWidth*.6,m.clientX-$('aside').getBoundingClientRect().left))+'px');draw0()};onpointerup=()=>onpointermove=onpointerup=null};
@@ -926,7 +932,8 @@ function vsSync(){const el=$('#tlw');if(!el||!matchMedia('(pointer:coarse)').mat
 var vsEl,vsTop=0;
 // hide the playhead once it scrolls under the track names
 function curClip(){const el=$('#tlw'),c=$('#cur');if(el&&c)c.style.visibility=c.getBoundingClientRect().left<el.getBoundingClientRect().left+LW()-1?'hidden':''}
-function hsSync(){vsSync();curClip();const rr=$('#rr');if(rr&&rc){const a=loop?(loop[0]-rc.at)*16*SW:0,b=loop?(loop[1]-rc.at)*16*SW:0;rr.style.setProperty('--la',Math.max(0,a)+'px');rr.style.setProperty('--lw',Math.max(0,Math.min(b,rr.clientWidth)-Math.max(0,a))+'px')}
+function fitList(){const el=$('#tlw');if(!el||!el.clientWidth)return;const low=Math.min(innerHeight,$('#layout').getBoundingClientRect().bottom),h=Math.max(150,Math.floor(low-el.getBoundingClientRect().top-(matchMedia('(pointer:coarse)').matches?48:24)))+'px';if(el.style.maxHeight!==h)el.style.maxHeight=h}
+function hsSync(){fitList();vsSync();curClip();qShow();const rr=$('#rr');if(rr&&rc){const a=loop?(loop[0]-rc.at)*16*SW:0,b=loop?(loop[1]-rc.at)*16*SW:0;rr.style.setProperty('--la',Math.max(0,a)+'px');rr.style.setProperty('--lw',Math.max(0,Math.min(b,rr.clientWidth)-Math.max(0,a))+'px')}
  const rb=$('#subtabs [data-sub=region]'),lg=$('#rctl legend')?.textContent.trim(),nm=lg?.startsWith('Region')?lg:'Region';if(rb.textContent!==nm)rb.textContent=nm;
  document.querySelectorAll('.piano,#strips,#tlw').forEach(el=>{let r=el.nextElementSibling;
  if(!r?.classList.contains('hs')){r=document.createElement('input');r.type='range';r.className='hs';r.min=0;r.setAttribute('aria-label','Scroll sideways');el.after(r);
@@ -1200,8 +1207,8 @@ document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;
  window.onpointermove=window.onpointerup=null;$('#box')?.remove();
  let move;
  if(sel==='#wrap'){if(drag){if(drag.a!=null){reg().a=drag.a;reg().b=drag.b}drag=null}
-  const [a,b]=smp().v,w=$('#wave').getBoundingClientRect(),anchor=a+(m-w.left)/w.width*(b-a);
-  move=t=>{const span=(b-a)*d0/gap(t);view(anchor-(mid(t)-w.left)/w.width*span,span)}}
+  const [a,b]=smp().v,w=$('#wave').getBoundingClientRect(),r=reg(),anchor=r?(r.a+r.b)/2:a+(m-w.left)/w.width*(b-a);
+  move=t=>{const span=(b-a)*d0/gap(t);view(r?anchor-span/2-(mid(t)-m)/w.width*span:anchor-(mid(t)-w.left)/w.width*span,span)}}
  else if(sel==='#tlw'){const z=BW;move=t=>zoomList(z*gap(t)/d0/BW,$('#cur')?.getBoundingClientRect().left||mid(t))}
  else{if(notesBefore&&rc){rc.notes=notesBefore;drawRoll()}const z=PR;
   move=t=>{const sc=$('#scroll'),x=mid(t)-sc.getBoundingClientRect().left-64,at=(sc.scrollLeft+x)/SW;PR=Math.max(.3,Math.min(5,z*gap(t)/d0));drawRoll();$('#scroll').scrollLeft=at*SW-x}}
@@ -1254,7 +1261,7 @@ function lpFire(){const{x,y,el,d,clip}=lp;lp=null;
  const n=el.isConnected?el:document.elementFromPoint(x,y);
  n?.dispatchEvent(n.closest('#grid')?new PointerEvent('pointerdown',{...o,button:2,pointerType:'mouse'}):new MouseEvent('contextmenu',o))}
 addEventListener('pointerdown',e=>{if(!e.isTrusted)return;lpStop();lpTouch=e.pointerType==='touch';const el=e.target;
- if(!lpTouch||!e.isPrimary||el.closest('#menu,input,select,textarea,[data-pad],[data-note],[data-k],[data-ms],[data-fxopen],[data-key],#rr,.peq,.vs'))return;
+ if(!lpTouch||!e.isPrimary||el.closest('#menu,input,select,textarea,[data-pad],[data-note],[data-k],[data-ms],[data-fxopen],[data-key],#rr,.peq,.vs,.cl,.qpot'))return;
  const q=el.closest('#ruler')?.getBoundingClientRect();if(q&&!el.closest('#cur')&&e.clientY<=q.top+q.height/2)return;
  const n=el.closest('[data-tab],[data-inst],[data-trk]'),cl=el.closest('.cl'),tr=cl?.closest('.tr[data-l]'),t=tr&&tracks()[tr.dataset.l];
  lp={x:e.clientX,y:e.clientY,id:e.pointerId,el,d:n&&{...n.dataset},clip:t&&[t,t.clips[cl.dataset.c]],t:setTimeout(lpFire,450)}},true);
@@ -1262,5 +1269,23 @@ addEventListener('pointermove',e=>{if(lp&&e.pointerId===lp.id&&Math.hypot(e.clie
 for(const n of['pointerup','pointercancel','touchstart'])addEventListener(n,e=>{if(n!=='touchstart'||e.touches.length>1)lpStop()},true);
 // Android fires its own long-press menu too; keep only ours
 addEventListener('contextmenu',e=>{if(e.isTrusted&&lpTouch){e.preventDefault();e.stopImmediatePropagation()}},true);
+// real visible height (the installed app can report it wrong in CSS)
+const setVh=()=>document.documentElement.style.setProperty('--vh',innerHeight+'px');addEventListener('resize',setVh);setVh();
+// Q knob: drag up or down, affects only the point you last touched
+var eqSel={};
+function qGet(o){const eq=target(o).eq,i=eqSel[o]??2;return{eq,i,end:i==0||i==4,v:i==0?slope(eq[11]):i==4?slope(eq[12]):eq[i*3]}}
+function qShow(){if(!eqSel)return;document.querySelectorAll('.qpot').forEach(p=>{try{const{i,end,v}=qGet(p.dataset.q),f=end?(v-1)/3:Math.log(v/.3)/Math.log(40);
+ p.firstChild.style.transform=`rotate(${-135+270*f}deg)`;const t=(end?'Slope ':'Q ')+['L','1','2','3','H'][i];if(p.lastChild.textContent!==t)p.lastChild.textContent=t}catch(e){}})}
+addEventListener('pointerdown',e=>{const p=e.target.closest('.qpot');if(!p)return;e.preventDefault();const o=p.dataset.q,{eq,i,end,v}=qGet(o),y=e.clientY;
+ const move=m=>{if(m.pointerId!==e.pointerId)return;const d=y-m.clientY;if(end)eq[i?12:11]=Math.max(1,Math.min(4,v+Math.round(d/30)));else eq[i*3]=Math.max(.3,Math.min(12,v*Math.exp(d*.02)));
+  const c=document.querySelector(`.peq[data-eq="${o}"]`);if(c)eqDone(c);qShow()};
+ const up=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+// two-finger tap = undo (not on pads or keys, where two fingers are two notes)
+let two=null;
+document.addEventListener('touchstart',e=>{const t=[...e.touches];two=t.length===2&&!t.some(f=>f.target.closest?.('#pads,.piano,.qpot'))?{at:e.timeStamp,p:t.map(f=>[f.identifier,f.clientX,f.clientY]),el:t.map(f=>f.target)}:t.length>2?null:two;
+ two?.el.forEach(n=>{n.addEventListener('touchmove',twoMove);n.addEventListener('touchend',twoEnd)})},{capture:true,passive:true});
+function twoMove(e){if(two&&[...e.touches].some(f=>two.p.some(([id,x,y])=>id===f.identifier&&Math.hypot(f.clientX-x,f.clientY-y)>12)))two=null}
+function twoEnd(e){if(!two||e.touches.length)return;const ok=e.timeStamp-two.at<300;two=null;if(ok){$('#menu')?.remove();step(hist,redo);say('Undo')}}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
