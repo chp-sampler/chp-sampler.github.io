@@ -236,6 +236,11 @@ input.hs::-moz-range-thumb{width:58px;height:18px;border-radius:0;background:var
  body>.p:first-child input{width:46px}
  #msg:empty,#kbmsg:empty{display:none}
 }
+@media(pointer:coarse){.tr:not(#ruler){touch-action:pan-x pan-y}.tr .cl{touch-action:none}}
+input[type=color]{-webkit-appearance:none;appearance:none;background:none;border:2px solid var(--w);border-radius:0;padding:3px!important;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
+input[type=color]::-moz-color-swatch{border:0;border-radius:0}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
@@ -475,6 +480,7 @@ $('#list').oncontextmenu=e=>{e.preventDefault();if(e.target.id=='cur')return hea
 // the playhead line can be grabbed from empty space; notes and clips on it stay clickable
 const onLine=(e,el)=>el&&Math.abs(e.clientX-el.getBoundingClientRect().left-1)<6;
 $('#list').onpointerdown=e=>{if(e.target.id=='cur'||(e.target.matches('.tr:not(#ruler)')&&onLine(e,$('#cur')))){if(e.button)return;const l=$('#ruler').getBoundingClientRect().left,on=!!song;endRec();stop();onpointermove=m=>head=start=Math.max(0,Math.min(1023,Math.round((m.clientX-l)/BW*4)*4));onpointerup=()=>{onpointermove=onpointerup=null;spot={s:spot?.s||tracks()[0],at:head/16};if(on)play()};return}if(e.target.dataset.ms)return;const h=e.target.closest('[data-trk]');if(h&&!e.button){const t=tracks()[h.dataset.trk];if(t.midi)kb=t;else{kb=null;cur=S.indexOf(t);R=0}return ui()}const ru=e.target.closest('#ruler');if(ru){if(!e.button)ruler(e,ru);return}if(e.target.dataset.ms)return;const tr=e.target.closest('.tr[data-l]');if(!tr||e.button)return;const s=tracks()[tr.dataset.l],el=e.target.closest('.cl'),x=e.clientX,y=e.clientY;spot={s,at:barAt(e,tr)};
+ if(!el&&e.pointerType==='touch')return;
  const stopDrag=()=>onpointermove=onpointerup=null;
  if(!el){const base=new Set(e.shiftKey||e.ctrlKey||e.metaKey?csel:[]);csel=new Set(base);drawList();const box=document.body.appendChild(Object.assign(document.createElement('div'),{id:'box'}));
   onpointermove=m=>{const l=Math.min(x,m.clientX),r=Math.max(x,m.clientX),top=Math.min(y,m.clientY),bot=Math.max(y,m.clientY);box.style.cssText=`left:${l}px;top:${top}px;width:${r-l}px;height:${bot-top}px`;csel=new Set(base);
@@ -833,7 +839,7 @@ function step(from,to){commit();const s=from.pop();if(!s)return;to.push(base);co
  csel=new Set;sel.clear();spot=last=null;cur=Math.max(0,Math.min(cur,S.length-1));R=Math.max(0,Math.min(R,(S[cur]?.regions.length||1)-1));if(kb&&!M.includes(kb))kb=null;
  if(rollS){rc=rollS.clips[ci];if(!rc||!tracks().includes(rollS))rollS=null}
  base=snapshot();mixSync();song?.relo();ui()}
-function hsSync(){document.querySelectorAll('.piano,#strips').forEach(el=>{let r=el.nextElementSibling;
+function hsSync(){document.querySelectorAll('.piano,#strips,#tlw').forEach(el=>{let r=el.nextElementSibling;
  if(!r?.classList.contains('hs')){r=document.createElement('input');r.type='range';r.className='hs';r.min=0;r.setAttribute('aria-label','Scroll sideways');el.after(r);
   r.oninput=()=>el.scrollLeft=+r.value;r.onchange=()=>r.blur();el.addEventListener('scroll',()=>r.value=el.scrollLeft)}
  const m=Math.max(0,el.scrollWidth-el.clientWidth);if(+r.max!==m)r.max=m;r.value=el.scrollLeft;if(r.hidden!==!m)r.hidden=!m})}
@@ -1080,5 +1086,10 @@ addEventListener('pointerover',e=>{hintBar.textContent=HINTS.find(([q])=>e.targe
 
 ui();restoreFolder();restoreAuto();
 
+// phones only allow sound after a finished tap, not on finger-down
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let unlocked=false;
+function unlockAudio(){const c=ctx();if(unlocked&&c.state==='running')return;const n=c.createBufferSource();n.buffer=c.createBuffer(1,1,22050);n.connect(c.destination);n.start();unlocked=true}
+for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,unlockAudio,true);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
