@@ -307,6 +307,18 @@ body:not(:has([data-w=s].on)) #layout{padding-bottom:calc(24px + env(safe-area-i
  #track{display:none!important}
  .cl::before,.cl::after{width:12px;background:#0005}
 }
+@media(pointer:coarse){#wavep .sb{display:none!important}}
+body:not(:has([data-w=s].on)) #layout{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+/* settings shrink to the room above the pads and scroll inside it */
+@media(max-width:700px), (pointer:coarse) and (max-width:900px){
+ body:has([data-w=s].on)[data-mobile-panel=wave] :is(#views,#samp){display:flex!important;flex-direction:column;min-height:0;height:auto;max-height:none}
+ body:has([data-w=s].on)[data-mobile-panel=wave] #views{flex:0 1 auto}
+ body:has([data-w=s].on)[data-mobile-panel=wave] :is(#samp,#main){flex:0 1 auto;min-height:0;height:auto;max-height:none}
+ body:has([data-w=s].on)[data-mobile-panel=wave] #editor:not([hidden]){flex:0 1 auto;min-height:0;overflow:hidden}
+ body:has([data-w=s].on) #editor>#rctl,body:has([data-w=s].on) #editor>#sctl{flex:0 1 auto!important;min-height:80px!important;max-height:none;overflow:auto;padding-bottom:16px}
+ body[data-sub=wave] #editor>#rctl{display:none!important}
+}
+@media(pointer:coarse){#grid .n{overflow:visible}#grid .n::after{width:8px;right:0;top:0;bottom:0;background:#0007}}
 </style></head><body>
 <div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
 <button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
@@ -345,9 +357,9 @@ function drawEq(c){const e=target(c.dataset.eq).eq,x=c.getContext('2d');c.width=
  x.fillStyle='#fff';let last;sum.forEach((g,i)=>{const y=Math.round(Math.max(0,Math.min(EH-1,gy(g))));last??=y;x.fillRect(i,Math.min(y,last),1,Math.abs(y-last)+1);last=y});
  points(e).forEach(([px,py],i)=>{const X=Math.max(0,Math.min(EW-7,Math.round(px)-3)),Y=Math.round(py)-3;x.fillStyle=ACC();x.fillRect(X,Y,7,7);x.fillStyle='#000';x.fillText(['L','1','2','3','H'][i],X+1,Y+6.5)})}
 const eqPick=(c,m)=>{const q=c.getBoundingClientRect(),x=(m.clientX-q.left)/q.width*EW,y=(m.clientY-q.top)/q.height*EH,d=points(target(c.dataset.eq).eq).map(p=>Math.hypot(p[0]-x,p[1]-y));return{x,y,i:d.indexOf(Math.min(...d))}};
-function eqDone(c){const o=c.dataset.eq,t=target(o);o=='r'?liveSoon(t):busSync(t);drawEq(c)}
-function eqDrag(c,e){const{i}=eqPick(c,e);eqSel[c.dataset.eq]=i;setTimeout(qShow);const eq=target(c.dataset.eq).eq,b=(i-1)*3;
- const set=m=>{if(m.pointerId!==e.pointerId)return;const{x,y}=eqPick(c,m);if(i==0)eq[0]=x<4?0:xf(x);else if(i==4)eq[10]=x>EW-4?0:xf(x);else{eq[1+b]=xf(x);eq[2+b]=Math.round(Math.max(-18,Math.min(18,(EH/2-y)/(EH/2-4)*18)))}eqDone(c)};
+function eqDone(c,t=target(c.dataset.eq)){const o=c.dataset.eq;o=='r'?liveSoon(t):busSync(t);drawEq(c)}
+function eqDrag(c,e){const tg=target(c.dataset.eq),eo=c.dataset.eq;if(e.pointerType==='touch')try{document.documentElement.setPointerCapture(e.pointerId)}catch(x){}const{i}=eqPick(c,e);eqSel[c.dataset.eq]=i;setTimeout(qShow);const eq=target(c.dataset.eq).eq,b=(i-1)*3;
+ const set=m=>{if(m.pointerId!==e.pointerId)return;if(!c.isConnected)c=document.querySelector(`.peq[data-eq="${eo}"]`)||c;if(!c.clientWidth)return;const{x,y}=eqPick(c,m);if(i==0)eq[0]=x<4?0:xf(x);else if(i==4)eq[10]=x>EW-4?0:xf(x);else{eq[1+b]=xf(x);eq[2+b]=Math.round(Math.max(-18,Math.min(18,(EH/2-y)/(EH/2-4)*18)))}eqDone(c,tg)};
  const stop=u=>{if(!u||u.pointerId===e.pointerId){onpointermove=onpointerup=null}};
  if(e.pointerType!=='touch'){set(e);onpointermove=set;onpointerup=stop;return}
  let moved=false;onpointermove=m=>{if(m.pointerId!==e.pointerId||(!moved&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<6))return;moved=true;set(m)};onpointerup=stop}
@@ -523,7 +535,7 @@ function ui(){
 
 function drawList(){const x=$('#tlw')?.scrollLeft||0;BW=pz||Math.max(48,(innerWidth-500)/16);const lh=Math.max(64,Math.min(130,(innerHeight-198)/(tracks().length||1))),step=psnap&&psnap*BW>=6?psnap*BW:0;
  const bg=`linear-gradient(90deg,#fff9 2px,#0000 2px) 0 0/${BW}px 100%${step?`,linear-gradient(90deg,#fff3 1px,#0000 1px) 0 0/${step}px 100%`:''},var(--d)`,left=c=>`left:${c.at*BW}px;width:${c.bars*BW}px`;
- $('#list').innerHTML=`<div class="tools"><button data-a="addosc">+ Oscillator track</button>${kb?'<button data-a="msound">Edit sound</button>':''}<button data-a="lzout">Zoom out</button><button data-a="lzin">Zoom in</button>Snap${opt('psnap',psnap,[[1,'1 bar'],[.5,'1/2'],[.25,'1/4'],[.125,'1/8'],[.0625,'1/16'],[0,'Off']])}</div>`+(tracks().length?`<div id="tlw"><div id="tl" style="width:${LW()+64*BW}px"><div class="lane" style="height:32px"><b>Bar</b><div class="tr" id="ruler">${[...Array(64)].map((_,i)=>`<span style="width:${BW}px">${i+1}</span>`).join('')}${loop?`<em title="Click to turn the loop off. Drag an end to resize, or the middle to move." style="left:${loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></em>`:''}</div></div>${tracks().map((s,j)=>`<div class="lane" style="height:${lh}px"><b data-trk="${j}" class="${s==kb?'arm':''}"><span>${s.midi?'♪ ':''}${esc(s.name)}</span><i class="msb">${ms(s,j)}</i></b><div class="tr" data-l="${j}" style="background:${bg}">${s.clips.map((c,i)=>`<div class="cl${csel.has(c)?' sel':''}" data-c="${i}" style="${left(c)}">${+c.bars.toFixed(2)} bar${c.notes.filter(n=>n.s>=0&&n.s<c.bars*16).map(n=>`<i style="left:${n.s/c.bars/.16}%;width:${n.l/c.bars/.16}%;top:${s.midi?22+(HI-n.r)*75/(HI-LO):22+n.r*4.6}%;opacity:${.25+.75*(n.vel??1)}"></i>`).join('')}</div>`).join('')}</div></div>`).join('')}${loop?`<div id="lpz" style="left:${LW()+loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></div>`:''}<div id="cur" style="left:${LW()+(spot?.at||0)*BW}px"></div><div id="mark"></div></div></div>`:'');if($('#tlw'))$('#tlw').scrollLeft=x}
+ $('#list').innerHTML=`<div class="tools"><button data-a="addosc">+ Oscillator track</button>${kb?'<button data-a="msound">Edit sound</button>':''}<button data-a="lzout">Zoom out</button><button data-a="lzin">Zoom in</button><label class="nw">Snap${opt('psnap',psnap,[[1,'1 bar'],[.5,'1/2'],[.25,'1/4'],[.125,'1/8'],[.0625,'1/16'],[0,'Off']])}</label></div>`+(tracks().length?`<div id="tlw"><div id="tl" style="width:${LW()+64*BW}px"><div class="lane" style="height:32px"><b>Bar</b><div class="tr" id="ruler">${[...Array(64)].map((_,i)=>`<span style="width:${BW}px">${i+1}</span>`).join('')}${loop?`<em title="Click to turn the loop off. Drag an end to resize, or the middle to move." style="left:${loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></em>`:''}</div></div>${tracks().map((s,j)=>`<div class="lane" style="height:${lh}px"><b data-trk="${j}" class="${s==kb?'arm':''}"><span>${s.midi?'♪ ':''}${esc(s.name)}</span><i class="msb">${ms(s,j)}</i></b><div class="tr" data-l="${j}" style="background:${bg}">${s.clips.map((c,i)=>`<div class="cl${csel.has(c)?' sel':''}" data-c="${i}" style="${left(c)}">${+c.bars.toFixed(2)} bar${c.notes.filter(n=>n.s>=0&&n.s<c.bars*16).map(n=>`<i style="left:${n.s/c.bars/.16}%;width:${n.l/c.bars/.16}%;top:${s.midi?22+(HI-n.r)*75/(HI-LO):22+n.r*4.6}%;opacity:${.25+.75*(n.vel??1)}"></i>`).join('')}</div>`).join('')}</div></div>`).join('')}${loop?`<div id="lpz" style="left:${LW()+loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></div>`:''}<div id="cur" style="left:${LW()+(spot?.at||0)*BW}px"></div><div id="mark"></div></div></div>`:'');if($('#tlw'))$('#tlw').scrollLeft=x}
 function zoomList(f,cx){const w=$('#tlw');if(!w)return;const off=cx!=null?cx-w.getBoundingClientRect().left-LW():w.clientWidth/2-80,bar=(w.scrollLeft+off)/BW;pz=Math.max(16,Math.min(2400,BW*f));drawList();$('#tlw').scrollLeft=bar*BW-off}
 $('#list').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomList(Math.exp(-e.deltaY*.01),e.clientX)}},{passive:false});
 function menu(x,y,items){$('#menu')?.remove();const m=document.body.appendChild(Object.assign(document.createElement('div'),{id:'menu'}));
@@ -720,7 +732,7 @@ function duplicate(t){if(t.midi){kb={...t,name:t.name+' copy',clips:[],eq:[...t.
 async function remove(t){if(!await ask('Delete "'+t.name+'"'+(t.clips.length?' and its clips':'')+'?','Delete'))return;endRec();stop();
  S=S.filter(s=>s!=t);M=M.filter(m=>m!=t);csel=new Set;cclip=cclip.filter(o=>o.s!=t);clip=[];sel.clear();held={};
  mixSync();if(spot?.s==t)spot=null;if(rollS==t)rollS=null;if(kb==t)kb=null;cur=Math.max(0,Math.min(cur,S.length-1));R=0;ui()}
-const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
+const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[...(t.midi?[]:[['Replace sample…',()=>replaceSample(t)]]),['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
 
 function applyTheme(bg,accent){
  document.documentElement.style.setProperty('--b',bg);
@@ -770,10 +782,10 @@ $('#stog').onclick=()=>{const min=$('#samp').classList.toggle('min');$('#stog').
 const draw0=()=>{if(S.length)draw()};
 $('#sgrip').onpointerdown=()=>{if($('#samp').classList.contains('min'))return;onpointermove=m=>{$('#samp').style.setProperty('--sw',Math.max(180,Math.min(innerWidth*.6,m.clientX-$('aside').getBoundingClientRect().left))+'px');draw0()};onpointerup=()=>onpointermove=onpointerup=null};
 function drawRoll(){const s=rollS;$('#roll').style.display=s?'block':'none';$('#list').hidden=!!s;if(!s)return;
- $('#bar').innerHTML=`<button data-a="close">Back to playlist</button><span>${esc(s.name)}</span><button data-a="vel" class="${velMode?'on':''}">Velocity</button>Bars${num('bars',rc.bars)}Snap${opt('snap',snap,[[0,'Off (free)'],[4,'1/4'],[2,'1/8'],[4/3,'1/8 triplet'],[1,'1/16'],[2/3,'1/16 triplet'],[.5,'1/32']])}`;
+ $('#bar').innerHTML=`<button data-a="close">Back to playlist</button><span>${esc(s.name)}</span><button data-a="vel" class="${velMode?'on':''}">Velocity</button>Bars${num('bars',rc.bars)}<label class="nw">Snap${opt('snap',snap,[[0,'Off (free)'],[4,'1/4'],[2,'1/8'],[4/3,'1/8 triplet'],[1,'1/16'],[2/3,'1/16 triplet'],[.5,'1/32']])}</label>`;
  const sc=$('#scroll'),g=$('#grid'),H=Math.max(320,innerHeight-sc.getBoundingClientRect().top-40);sc.style.height=sc.style.maxHeight=H+'px';
  shown=rec?Math.max(rc.bars,Math.floor((ac.currentTime-rec.t0)/rec.sd/16)+1):rc.bars;
- RH=s.midi?20:Math.max(20,(H-20)/16);const rows=s.midi?HI-LO+1:Math.max(16,s.regions.length);SW=Math.max(20,(sc.clientWidth-64)/(Math.min(shown,4)*16));SW=Math.max(6,SW*PR);
+ RH=s.midi?20:Math.max(20,(H-20)/16);if(matchMedia('(pointer:coarse)').matches)RH=Math.max(RH,28);const rows=s.midi?HI-LO+1:Math.max(16,s.regions.length);SW=Math.max(20,(sc.clientWidth-64)/(Math.min(shown,4)*16));SW=Math.max(6,SW*PR);
  const line=(c,w,n)=>`repeating-linear-gradient(${n||90}deg,${c} 0 ${w<9?1:1}px,#0000 1px ${w}px)`;
  $('#rr').style.width=shown*16*SW+'px';
  g.style.cssText=`width:${shown*16*SW}px;height:${rows*RH}px;background:${line('#fff',16*SW)},${line('#fff8',4*SW)},${line('#fff3',(snap||1)*SW)},${line('#fff3',RH,180)}`;
@@ -783,6 +795,8 @@ $('#grid').onpointerdown=e=>{const s=rollS,b=$('#grid').getBoundingClientRect(),
  if(e.target.dataset.key)return fire(s,+e.target.dataset.key,0,.3);if(rec||e.target.classList.contains('k'))return;
  const x=e.clientX,y=e.clientY,st=e.altKey?0:snap;
  if(velMode){if(!n)return;const g=sel.has(n)?[...sel]:[n],base=g.map(m=>m.vel??1),y0=e.clientY;sel=new Set(g);onpointermove=m=>{g.forEach((o,i)=>o.vel=Math.max(.05,Math.min(1,base[i]+(y0-m.clientY)/120)));drawRoll()};onpointerup=()=>onpointermove=onpointerup=null;return drawRoll()}
+ if(!n&&e.pointerType==='touch'){const t0=e.timeStamp,px=e.clientX,py=e.clientY;onpointerup=u=>{onpointermove=onpointerup=null;if(!u||u.pointerId===-1||u.timeStamp-t0>400||Math.hypot(u.clientX-px,u.clientY-py)>8)return;
+   const p=(x-b.left)/SW,row=Math.floor((y-b.top)/RH),m={r:s.midi?HI-row:row,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?m.r<LO||m.r>HI:!s.regions[m.r])||p<0||p>=rc.bars*16)return;rc.notes.push(m);fire(s,m.r,0,.2);drawRoll()};return}
  if(!n){const p=(x-b.left)/SW;const row=Math.floor((y-b.top)/RH);n={r:s.midi?HI-row:row,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?n.r<LO||n.r>HI:!s.regions[n.r])||p<0||p>=rc.bars*16)return;rc.notes.push(n);fire(s,n.r,0,.2)}
  const size=i!=null&&e.offsetX>e.target.clientWidth-Math.min(8,e.target.clientWidth/3),o={...n};sel=new Set([n]);drawRoll();
  onpointermove=m=>{const q=st&&!m.altKey,d=(m.clientX-x)/SW,dx=q?Math.round(d/st)*st:d;if(size)n.l=Math.max(q?st:.25,o.l+dx);else{n.s=Math.max(0,Math.min(rc.bars*16-.25,o.s+dx));const dy=Math.round((m.clientY-y)/RH);n.r=s.midi?Math.max(LO,Math.min(HI,o.r-dy)):Math.max(0,Math.min(s.regions.length-1,o.r+dy))}drawRoll()};
@@ -800,10 +814,11 @@ addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(bin
  const key=e.target.closest('[data-note]');if(key&&e.pointerType==='touch'){const id='t'+e.pointerId;downNote(id,12*(oct+1)+ +key.dataset.note);return onLift(e,()=>up(id))}
  if(key&&!e.button)return downNote('mouse',12*(oct+1)+ +key.dataset.note);
  const peq=e.target.closest('.peq');if(peq){if(!e.button)eqDrag(peq,e);return}
- const k=e.target.dataset.k;if(!k)return;const el=e.target,o=el.dataset.o,r=target(o),y=e.clientY,bi=BI.includes(k),f0=turn(k,r[k]),from=bi?f0+Math.sign(f0-.5)*D:f0;
- onpointermove=m=>{const w=from+(y-m.clientY)/160,f=Math.max(0,Math.min(1,!bi?w:Math.abs(w-.5)<=D?.5:w-Math.sign(w-.5)*D));r[k]=val(k,f);el.style.setProperty('--a',turn(k,r[k])*270-135+'deg');el.closest('.kw').querySelector('output').textContent=tag(k,r[k]);o=='r'?liveSoon(r):apply(o,r)};
- onpointerup=()=>onpointermove=onpointerup=null});
-addEventListener('dblclick',e=>{const{k,o}=e.target.dataset;if(k){const t=target(o);t[k]=DEF[k]??0;apply(o,t);ui()}});
+ const k=e.target.dataset.k;if(!k)return;let el=e.target;const o=el.dataset.o,r=target(o),y=e.clientY,bi=BI.includes(k),f0=turn(k,r[k]),from=bi?f0+Math.sign(f0-.5)*D:f0;
+ if(e.pointerType==='touch')try{document.documentElement.setPointerCapture(e.pointerId)}catch(x){}
+ onpointermove=m=>{if(m.pointerId!==e.pointerId)return;if(!el.isConnected)el=document.querySelector(`[data-k="${k}"][data-o="${o}"]`)||el;const w=from+(y-m.clientY)/160,f=Math.max(0,Math.min(1,!bi?w:Math.abs(w-.5)<=D?.5:w-Math.sign(w-.5)*D));r[k]=val(k,f);el.style.setProperty('--a',turn(k,r[k])*270-135+'deg');const out=el.closest('.kw')?.querySelector('output');if(out)out.textContent=tag(k,r[k]);o=='r'?liveSoon(r):apply(o,r)};
+ onpointerup=u=>{if(!u||u.pointerId===e.pointerId)onpointermove=onpointerup=null}});
+addEventListener('dblclick',e=>{const{k,o}=(document.elementFromPoint(e.clientX,e.clientY)||e.target).dataset;if(k){const t=target(o);t[k]=DEF[k]??0;apply(o,t);ui()}});
 addEventListener('pointerup',()=>up('mouse'));
 addEventListener('pointercancel',()=>up('mouse'));
 addEventListener('contextmenu',e=>{const t=e.target.closest('[data-tab],[data-inst],[data-trk]');if(t){e.preventDefault();const d=t.dataset;return trackMenu(e,d.tab?S[d.tab]:d.inst?M[d.inst]:tracks()[d.trk])}const p=e.target.closest('[data-pad]');if(p){e.preventDefault();const i=+p.dataset.pad;const{s,r}=pad(i),X=e.clientX,Y=e.clientY,to=fn=>()=>menu(X,Y,keys.map((k,j)=>[k,j]).filter(([,j])=>!pad(j).r).map(([k,j])=>['Page '+'ABC'[j/16|0]+', key '+k.label,()=>{fn(j);page=j/16|0;ui()}]));
@@ -889,7 +904,7 @@ function pasteNotes(at,row){const s=rollS;if(!clip.length)return;const s0=Math.m
  if(add.length){rc.notes.push(...add);rc.bars=Math.max(rc.bars,Math.floor(Math.max(...add.map(n=>n.s))/16)+1);fitClips(s)}sel=new Set(add);ui()}
 let tap=null;
 const copyNotes=()=>clip=[...sel].map(n=>({...n}));
-$('#grid').onpointerdown=e=>{if(!e.button&&!e.target.matches('.n,.k,[data-key]')&&onLine(e,$('#head')))return $('#rr').onpointerdown(e);const s=rollS,g=$('#grid'),b=g.getBoundingClientRect(),i=e.target.dataset.n,x=e.clientX,y=e.clientY,p=(x-b.left)/SW,row=Math.floor((y-b.top)/RH),r=s.midi?HI-row:row,st=e.altKey?0:snap;let n=rc.notes[i];
+$('#grid').onpointerdown=e=>{if(!e.button&&e.pointerType!=='touch'&&!e.target.matches('.n,.k,[data-key]')&&onLine(e,$('#head')))return $('#rr').onpointerdown(e);const s=rollS,g=$('#grid'),b=g.getBoundingClientRect(),i=e.target.dataset.n,x=e.clientX,y=e.clientY,p=(x-b.left)/SW,row=Math.floor((y-b.top)/RH),r=s.midi?HI-row:row,st=e.altKey?0:snap;let n=rc.notes[i];
  if(e.target.dataset.key)return fire(s,+e.target.dataset.key,0,.3);if(rec||e.target.classList.contains('k'))return;
  if(e.button==2){if(n&&!sel.has(n))sel=new Set([n]);drawRoll();return menu(x,y,n?[['Copy',copyNotes],['Delete',()=>{rc.notes=rc.notes.filter(m=>!sel.has(m));sel.clear();drawRoll()}]]:[['Paste here',()=>pasteNotes(st?Math.floor(p/st)*st:p,r)]])}
  const done=()=>onpointermove=onpointerup=null;
@@ -932,7 +947,7 @@ function vsSync(){const el=$('#tlw');if(!el||!matchMedia('(pointer:coarse)').mat
 var vsEl,vsTop=0;
 // hide the playhead once it scrolls under the track names
 function curClip(){const el=$('#tlw'),c=$('#cur');if(el&&c)c.style.visibility=c.getBoundingClientRect().left<el.getBoundingClientRect().left+LW()-1?'hidden':''}
-function fitList(){const el=$('#tlw');if(!el||!el.clientWidth)return;const low=Math.min(innerHeight,$('#layout').getBoundingClientRect().bottom),h=Math.max(150,Math.floor(low-el.getBoundingClientRect().top-(matchMedia('(pointer:coarse)').matches?48:24)))+'px';if(el.style.maxHeight!==h)el.style.maxHeight=h}
+function fitList(){const el=$('#tlw');if(!el||!el.clientWidth)return;const low=Math.min(innerHeight,$('#layout').getBoundingClientRect().bottom),h=Math.max(150,Math.floor(low-el.getBoundingClientRect().top-(matchMedia('(pointer:coarse)').matches?36:12)))+'px';if(el.style.height!==h){el.style.height=h;el.style.maxHeight=h}}
 function hsSync(){fitList();vsSync();curClip();qShow();const rr=$('#rr');if(rr&&rc){const a=loop?(loop[0]-rc.at)*16*SW:0,b=loop?(loop[1]-rc.at)*16*SW:0;rr.style.setProperty('--la',Math.max(0,a)+'px');rr.style.setProperty('--lw',Math.max(0,Math.min(b,rr.clientWidth)-Math.max(0,a))+'px')}
  const rb=$('#subtabs [data-sub=region]'),lg=$('#rctl legend')?.textContent.trim(),nm=lg?.startsWith('Region')?lg:'Region';if(rb.textContent!==nm)rb.textContent=nm;
  document.querySelectorAll('.piano,#strips,#tlw').forEach(el=>{let r=el.nextElementSibling;
@@ -1257,7 +1272,7 @@ function lpFire(){const{x,y,el,d,clip}=lp;lp=null;
  const ev={clientX:x,clientY:y,preventDefault(){}},o={bubbles:true,cancelable:true,clientX:x,clientY:y};
  if(d)return trackMenu(ev,d.tab?S[d.tab]:d.inst?M[d.inst]:tracks()[d.trk]);
  if(clip){const[t,c]=clip;return menu(x,y,[['Duplicate',()=>dupClip(t,c)],['Edit in piano roll',()=>openRoll(t,c)],['Delete',()=>{t.clips=t.clips.filter(k=>k!==c);drawList()}]])}
- if(el.closest('#wrap')){if(drag){if(drag.a!=null){reg().a=drag.a;reg().b=drag.b}drag=null}const at=time(ev);if(!smp().regions.some(r=>at>=r.a&&at<=r.b))waveMenu(ev);return}
+ if(el.closest('#wrap')){if(drag){if(drag.a!=null){reg().a=drag.a;reg().b=drag.b}drag=null}const at=time(ev),hit=smp().regions.find(r=>at>=r.a&&at<=r.b),sm=smp();if(hit&&y-$('#wave').getBoundingClientRect().top<26)return menu(x,y,[['Delete region',()=>delRegion(sm,hit)]]);if(!smp().regions.some(r=>at>=r.a&&at<=r.b))waveMenu(ev);return}
  const n=el.isConnected?el:document.elementFromPoint(x,y);
  n?.dispatchEvent(n.closest('#grid')?new PointerEvent('pointerdown',{...o,button:2,pointerType:'mouse'}):new MouseEvent('contextmenu',o))}
 addEventListener('pointerdown',e=>{if(!e.isTrusted)return;lpStop();lpTouch=e.pointerType==='touch';const el=e.target;
@@ -1276,9 +1291,9 @@ var eqSel={};
 function qGet(o){const eq=target(o).eq,i=eqSel[o]??2;return{eq,i,end:i==0||i==4,v:i==0?slope(eq[11]):i==4?slope(eq[12]):eq[i*3]}}
 function qShow(){if(!eqSel)return;document.querySelectorAll('.qpot').forEach(p=>{try{const{i,end,v}=qGet(p.dataset.q),f=end?(v-1)/3:Math.log(v/.3)/Math.log(40);
  p.firstChild.style.transform=`rotate(${-135+270*f}deg)`;const t=(end?'Slope ':'Q ')+['L','1','2','3','H'][i];if(p.lastChild.textContent!==t)p.lastChild.textContent=t}catch(e){}})}
-addEventListener('pointerdown',e=>{const p=e.target.closest('.qpot');if(!p)return;e.preventDefault();const o=p.dataset.q,{eq,i,end,v}=qGet(o),y=e.clientY;
+addEventListener('pointerdown',e=>{const p=e.target.closest('.qpot');if(!p)return;e.preventDefault();const o=p.dataset.q,tg=target(o),{eq,i,end,v}=qGet(o),y=e.clientY;if(e.pointerType==='touch')try{document.documentElement.setPointerCapture(e.pointerId)}catch(x){}
  const move=m=>{if(m.pointerId!==e.pointerId)return;const d=y-m.clientY;if(end)eq[i?12:11]=Math.max(1,Math.min(4,v+Math.round(d/30)));else eq[i*3]=Math.max(.3,Math.min(12,v*Math.exp(d*.02)));
-  const c=document.querySelector(`.peq[data-eq="${o}"]`);if(c)eqDone(c);qShow()};
+  const c=document.querySelector(`.peq[data-eq="${o}"]`);if(c)eqDone(c,tg);qShow()};
  const up=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 // two-finger tap = undo (not on pads or keys, where two fingers are two notes)
@@ -1287,5 +1302,24 @@ document.addEventListener('touchstart',e=>{const t=[...e.touches];two=t.length==
  two?.el.forEach(n=>{n.addEventListener('touchmove',twoMove);n.addEventListener('touchend',twoEnd)})},{capture:true,passive:true});
 function twoMove(e){if(two&&[...e.touches].some(f=>two.p.some(([id,x,y])=>id===f.identifier&&Math.hypot(f.clientX-x,f.clientY-y)>12)))two=null}
 function twoEnd(e){if(!two||e.touches.length)return;const ok=e.timeStamp-two.at<300;two=null;if(ok){$('#menu')?.remove();step(hist,redo);say('Undo')}}
+// swap the audio but keep the clips, settings and chop positions
+function replaceSample(t){const f=Object.assign(document.createElement('input'),{type:'file',accept:'audio/*'});
+ f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const buf=await ctx().decodeAudioData(await file.arrayBuffer()),k=buf.duration/t.buf.duration;
+   stop();t.buf=buf;t.name=file.name;for(const r of t.regions){r.a*=k;r.b*=k}t.v=[0,buf.duration];t.cache.clear();ui();drawList();say('Sample replaced')}catch(e){tell('Could not read '+file.name+'. Try WAV or MP3.')}};
+ f.click()}
+// touch: forgiving note grab, with a resize zone that reaches past the right end
+function noteNear(x,y){let best=null,score=1e9;for(const el of document.querySelectorAll('#grid .n')){const q=el.getBoundingClientRect();
+ if(x<q.left-6||x>q.right+22||y<q.top-6||y>q.bottom+6)continue;const d=Math.max(q.left-x,0,x-q.right)+Math.max(q.top-y,0,y-q.bottom)*2;if(d<score){score=d;best=el}}return best}
+document.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&!velMode&&e.target.closest('#grid')&&noteNear(t.clientX,t.clientY))e.preventDefault()},{capture:true,passive:false});
+document.addEventListener('pointerdown',e=>{if(!e.isTrusted||e.pointerType!=='touch'||!e.isPrimary||velMode||rec||!e.target.closest('#grid'))return;
+ const el=noteNear(e.clientX,e.clientY);if(!el)return;const n=rc.notes[el.dataset.n];if(!n)return;e.stopPropagation();if(lp)lp.el=el;$('#menu')?.remove();
+ const q=el.getBoundingClientRect(),size=e.clientX>q.right-Math.min(22,q.width*.45),x=e.clientX,y=e.clientY,m=rollS.midi;
+ if(!sel.has(n))sel=new Set([n]);const group=[...sel].map(o=>({o,s:o.s,l:o.l,r:o.r}));let moved=false;drawRoll();
+ const move=u=>{if(u.pointerId!==e.pointerId||(!moved&&Math.hypot(u.clientX-x,u.clientY-y)<6))return;moved=true;
+  const d=(u.clientX-x)/SW,dx=snap?Math.round(d/snap)*snap:d,dr=Math.round((u.clientY-y)/RH)*(m?-1:1),end=rc.bars*16;
+  for(const g of group){if(size)g.o.l=Math.max(snap||.25,Math.min(end-g.s,g.l+dx));
+   else{g.o.s=Math.max(0,Math.min(end-g.l,g.s+dx));g.o.r=Math.max(m?LO:0,Math.min(m?HI:rollS.regions.length-1,g.r+dr))}}drawRoll()};
+ const up=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
