@@ -1288,7 +1288,7 @@ function touchPad(e,i){const id='t'+e.pointerId,{r}=pad(i),x=e.clientX,y=e.clien
   if(!moving){if(Math.hypot(m.clientX-x,m.clientY-y)<24)return;if(m.timeStamp-t0<350){dead=true;return}moving=true;$('#menu')?.remove()}
   ghost(m,'Moving (swaps if taken)');under(m,'[data-pad]')?.classList.add('drop')};
  addEventListener('pointermove',move,true);
- onLift(e,u=>{removeEventListener('pointermove',move,true);const held=r&&r.mode!=='hold'&&u.timeStamp-t0>600&&!dead;up(id);
+ onLift(e,u=>{removeEventListener('pointermove',move,true);const held=e.pointerType!=='touch'&&r&&r.mode!=='hold'&&u.timeStamp-t0>600&&!dead;up(id);
   if(!moving){if(held&&u.type==='pointerup')setTimeout(()=>(document.querySelector(`#pads [data-pad="${i}"]`)||document.body).dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:x,clientY:y})),30);return}ghost();
   const q=u.type==='pointerup'&&under(u,'[data-pad]');if(q&&+q.dataset.pad!==i)moveToPad(r,+q.dataset.pad)})}
 // phones: stop sound when you switch away
@@ -1547,5 +1547,8 @@ let fit=null;
 addEventListener('pointerdown',e=>{fit=e.isPrimary&&!e.button&&e.target.closest('#wave,[data-pad]')?{x:e.clientX,y:e.clientY,el:e.target,t:e.target.id=='wave'?time(e):null}:null},true);
 addEventListener('pointerup',e=>{const f=fit;fit=null;if(!f||Math.hypot(e.clientX-f.x,e.clientY-f.y)>6)return;
  setTimeout(()=>{if(kb||!S.length||!$('#wave').clientWidth)return;const r=reg();if(!r||f.t!=null&&(f.t<r.a||f.t>r.b))return;const n=(r.b-r.a)*1.16;view((r.a+r.b-n)/2,n)},30)},true);
+
+// no pad menu from a finger; holding a pad is part of playing (right-click still works with a mouse)
+addEventListener('contextmenu',e=>{if(headTouch&&e.target.closest?.('[data-pad]')){e.preventDefault();e.stopImmediatePropagation()}},true);
 </script>
 </body></html>
