@@ -323,7 +323,7 @@ b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(
 @media(max-width:700px), (pointer:coarse) and (max-width:900px){b:has(+#ruler){width:80px!important}}
 .hd{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}.hd .brk{display:block;flex-basis:100%;height:0}.lane>b{box-shadow:2px 0 0 #fff}
 @media (pointer:coarse){#wavep .pc{display:none}}
-.lane>b.arm{box-shadow:inset 5px 0 0 #ff0,2px 0 0 #fff;font-weight:700}
+.lane>b.arm,.lane>b.arm *{background:#fff!important;color:#000!important}.lane>b.arm{font-weight:700}
 @media (max-width:900px){#tabs,#mini{flex:none!important}}
 body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 #wrap{position:relative}#wtools{position:absolute;right:4px;bottom:4px;z-index:3;display:flex;gap:4px}#wtools[hidden]{display:none}
@@ -335,7 +335,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 .shape{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:4px 6px!important}.shape::before,.shape::after{content:none!important}.shape svg{width:28px!important;height:18px!important;display:block}.shape path{fill:none!important;stroke:currentColor!important}.shape.on{background:#ff0!important;color:#000!important}
 @media(min-width:901px){.hd .brk{display:none!important}}
 #list{user-select:none;-webkit-user-select:none}
-[data-pad].blink{opacity:.25}
+[data-pad].blink,[data-pad].blink *{background:#fff!important;color:#000!important}
 #prog{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000c;color:#fff;touch-action:none}#prog progress{width:70%;margin-top:8px}#modal{z-index:70!important}
 </style></head><body>
 <script>
@@ -630,7 +630,7 @@ function draw(){const c=$('#wave');if(!c.clientWidth)return;const s=smp(),x=c.ge
  $('#thumb').style.cssText=`left:${v0/dur*100}%;width:${(v1-v0)/dur*100}%`;
  x.fillStyle='#a8a8a8';const sr=s.buf.sampleRate,q=(v1-v0)*sr/W,o=v0*sr;for(let i=0;i<W;i++){let m=0;for(let j=Math.floor(o+i*q);j<o+(i+1)*q;j+=Math.max(1,q/100|0))m=Math.max(m,Math.abs(d[j]||0));x.fillRect(i,H/2-m*H/2,1,m*H||1)}
  const L=lanes(s);let moving=false;s.regions.map((r,i)=>[r,i]).sort((p,q)=>(p[1]==R)-(q[1]==R)).forEach(([r,i])=>{const a=X(r.a),b=X(r.b),on=i==R,[l,n]=L.get(r),open=r===openReg&&on,ty=open?0:l/n,th=open?1:1/n,p=r.box||(r.box={y:ty,h:th});p.y+=(ty-p.y)*.25;p.h+=(th-p.h)*.25;if(Math.abs(ty-p.y)+Math.abs(th-p.h)>.004)moving=true;else{p.y=ty;p.h=th}
-  x.save();x.translate(0,p.y*c.height);const H=c.height*p.h;x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
+  x.save();x.translate(0,p.y*c.height);const H=c.height*p.h;x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,H-2,b-a,2);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
   x.fillStyle=on?ACC():'#fff';for(const[from,to]of[[a,A],[b,Z]])if(Math.abs(to-from)>1)for(let p=0,n=Math.abs(to-from)/4;p<n;p++)x.fillRect(from+(to-from)*p/n,Math.round((H-4-(H-20)*p/n)/4)*4,4,4);
   if(on&&b-a>=56){x.fillRect(a,H/2-14,7,28);x.fillRect(b-7,H/2-14,7,28)}
   x.fillStyle='#000';if(on&&b-a>=56)for(let k=0;k<4;k++){x.fillRect(A+1+k*3,11-k*3,3,3+k*3);x.fillRect(Z-13+k*3,2+k*3,3,12-k*3)}
@@ -650,7 +650,7 @@ wave.onpointermove=e=>{if(!drag){const s=smp(),x=time(e),tol=(s.v[1]-s.v[0])*8/w
  if(drag.edge=='pan'){const[a,b]=smp().v;return view(drag.v-(e.clientX-drag.x)*(b-a)/wave.clientWidth,b-a)}
  if(drag.edge=='move'){const b=wave.getBoundingClientRect();if(e.clientY>b.bottom||e.clientY<b.top){r.a=drag.a;r.b=drag.b;ghost(e,'Copy region '+(R+1));return draw()}ghost()}
  if(drag.edge=='fi'||drag.edge=='fo'){const[fi,fo]=fadeLen(r),at=t-drag.off,max=r.b-r.a;if(drag.edge=='fi')r.fi=Math.max(0,Math.min(max-fo,at-r.a));else r.fo=Math.max(0,Math.min(max-fi,r.b-at));liveSoon(r);return draw()}
- if(drag.edge=='a')r.a=Math.min(t,r.b-.01);else if(drag.edge=='b')r.b=Math.max(t,r.a+.01);else{const m=Math.max(-drag.a,Math.min(dur-drag.b,t-drag.t));r.a=drag.a+m;r.b=drag.b+m}draw()};
+ if(drag.edge=='a')r.a=Math.min(stick(t,r)??t,r.b-.01);else if(drag.edge=='b')r.b=Math.max(stick(t,r)??t,r.a+.01);else{let m=t-drag.t;const p=stick(drag.a+m,r),q=stick(drag.b+m,r);if(p!=null)m=p-drag.a;else if(q!=null)m=q-drag.b;m=Math.max(-drag.a,Math.min(dur-drag.b,m));r.a=drag.a+m;r.b=drag.b+m}draw()};
 wave.onpointerup=e=>{ghost();const p=drag?.edge=='move'&&under(e,'[data-pad]'),d=drag;drag=null;if(p){const r=reg(),c={...r};r.a=d.a;r.b=d.b;copyToPad(smp(),c,+p.dataset.pad)}ui()};
 wave.onlostpointercapture=()=>{if(drag){drag=null;ui()}};
 $('#grip').onpointerdown=e=>{const h=wave.clientHeight,y=e.clientY;onpointermove=m=>{wave.style.height=Math.max(60,h+m.clientY-y)+'px';draw()};onpointerup=()=>onpointermove=onpointerup=null};
@@ -1458,7 +1458,8 @@ syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,e
  if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;if(v.t&&!was){const sm=smp();sm.speed=1;sm.pitch=0;sm.regions.forEach(live)}live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
 // original tempo, shown in the region's top corner and updated as it is stretched
 const bpmTag=document.createElement('div');bpmTag.id='bpmtag';$('#wrap').append(bpmTag);
-(function tick(){const s=!kb&&smp(),r=s&&reg(),on=!!(r&&r.timed&&s.v&&r.b>s.v[0]&&r.a<s.v[1]);bpmTag.hidden=!on;
+const heldPtr=new Set;let lastSel;addEventListener('pointerdown',e=>heldPtr.add(e.pointerId),true);for(const n of['pointerup','pointercancel'])addEventListener(n,e=>heldPtr.delete(e.pointerId),true);
+(function tick(){const cur_=!kb&&S.length?reg():null;if(cur_&&cur_!==lastSel&&!heldPtr.size&&$('#wave').clientWidth){lastSel=cur_;const n=(cur_.b-cur_.a)*1.16;view((cur_.a+cur_.b-n)/2,n)}const s=!kb&&smp(),r=s&&reg(),on=!!(r&&r.timed&&s.v&&r.b>s.v[0]&&r.a<s.v[1]);bpmTag.hidden=!on;
  if(on){const x=Math.max(0,Math.min(1,(r.b-s.v[0])/(s.v[1]-s.v[0])));bpmTag.textContent=(r.beats*60/(r.b-r.a)).toFixed(1)+' BPM';bpmTag.style.left=x*100+'%';bpmTag.style.transform=x<.3?'none':'translateX(-100%)'}
  requestAnimationFrame(tick)})();
 syncShow();
@@ -1503,7 +1504,7 @@ editBtn.onclick=()=>document.querySelector('[data-sub="region"]')?.click();
 let padDown=false,blink=false;
 addEventListener('pointerdown',e=>{if(e.target.closest('[data-pad]'))padDown=true},true);
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>padDown=false,true);
-setInterval(()=>{blink=!blink;const on=blink&&!padDown&&!kb&&S.length&&document.body.dataset.sub=='region';
+setInterval(()=>{blink=!blink;const on=blink&&!padDown&&!kb&&S.length&&!document.body.classList.contains('padsfull')&&(mq.matches?document.body.dataset.sub=='region':!!$('#rctl')?.getClientRects().length);
  document.querySelectorAll('[data-pad]').forEach(p=>p.classList.toggle('blink',!!on&&pad(+p.dataset.pad)?.r===reg()))},400);
 
 // no shortcuts or gestures while the bar is up (a name prompt still works)
@@ -1512,5 +1513,8 @@ function prog(v,text){let el=document.querySelector('#prog');if(text==null)retur
  if(!el){el=document.body.appendChild(document.createElement('div'));el.id='prog';el.innerHTML='<span></span><progress max="1"></progress>'}
  el.firstChild.textContent=text;const p=el.lastChild;v==null?p.removeAttribute('value'):p.value=v}
 const saveBase=saveProject;saveProject=async(...a)=>{prog(null,'Saving…');await new Promise(ok=>setTimeout(ok,50));try{return await saveBase(...a)}finally{prog()}};
+
+function stick(v,me){const s=smp(),tol=(s.v[1]-s.v[0])*10/$('#wave').clientWidth;let best=null;
+ for(const o of s.regions)if(o!==me)for(const e of[o.a,o.b])if(Math.abs(v-e)<tol&&(best==null||Math.abs(v-e)<Math.abs(v-best)))best=e;return best}
 </script>
 </body></html>
