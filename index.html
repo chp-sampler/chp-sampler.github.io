@@ -561,7 +561,7 @@ function ui(){
   +grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
   +grp('Sample EQ',knob('vol',s,'s')+eqUI('s',s))+'</div>';
   $('#rctl').innerHTML='<div class="groups">'+grp('Region ('+(keys[r.k]?esc(keys[r.k].label):R+1)+')',['vol','pan','semi','fine','shift'].map(k=>knob(k,r)).join('')+'Stretch'+opt('alg',r.alg||'melodic',[['melodic','Melodic'],['drums','Drums']]))+grp('Region EQ',eqUI('r',r))
-  +grp('Pad behavior',`<label class="pb">When played<select data-f="mode">${[['cut','Cut off others in its group'],['oneshot','Play to the end'],['hold','Play only while held']].map(([v,n])=>`<option value="${v}"${r.mode==v?' selected':''}>${n}</option>`).join('')}</select></label>${r.mode=='cut'?`<label class="pb">Cut-off group number${num('group',r.group??s.group)}</label>`:''}<div class="pb"><button data-a="allmode">Use “When played” on all regions</button></div><label class="pb">Mixer channel${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}</label>`)
+  +grp('Pad behavior',`<label class="pb">When played<select data-f="mode">${[['cut','Cut off others in its group'],['oneshot','Play to the end'],['hold','Play only while held']].map(([v,n])=>`<option value="${v}"${r.mode==v?' selected':''}>${n}</option>`).join('')}</select></label>${r.mode=='cut'?`<label class="pb">Cut-off group number${num('group',r.group??s.group)}</label>`:''}<div class="pb"><button data-a="allmode">Use “${{cut:'Cut-off group',oneshot:'Play to end',hold:'When held'}[r.mode]}” on all regions</button></div><label class="pb">Mixer channel${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}</label>`)
   +grp('Edit','<button data-a="add">New region</button><button data-a="del">Delete region</button><button data-a="tomidi">Play as instrument</button>')+'</div>';
   draw()}
  $('#pads').innerHTML='<div class="pages">'+['A','B','C'].map((n,i)=>`<button data-pg="${i}" class="${i==page?'on':''}">Page ${n}: ${esc(keys[i*16].label)}…${esc(keys[i*16+15].label)}</button>`).join('')+`<button data-pg="3" class="${page==3?'on':''}">Instruments</button></div>`+(page==3
@@ -1008,7 +1008,7 @@ let B,MX,mch=null,duck=0,duckURL;
 const resetBuses=()=>{B=['A','B','C','D'].map(l=>mkCh('Bus '+l));MX=mkCh('Master');mch=null};
 resetBuses();
 let chains=new Map;
-const strips=()=>[...tracks(),...B,MX];
+const strips=()=>[MX,...tracks(),...B];
 const audible=t=>!(t.mute||(!t.solo&&tracks().includes(t)&&tracks().some(o=>o.solo)));
 const cid=t=>B.includes(t)?'b'+B.indexOf(t):'t'+t.group;
 const FXN=['comp','chorus','phaser','delay','reverb','side'];
@@ -1109,11 +1109,11 @@ const padName=(s,r)=>s.name.slice(0,10)+' '+(r.tag||s.regions.indexOf(r)+1);
 const fxOf=(t,n)=>({...FXDEF[n],...t.fx?.[n]});
 const fxEdit=(t,n)=>(t.fx??={})[n]??={...FXDEF[n]};
 const faderPos=v=>turn('vol',v)*100;
-function drawMix(){const box=$('#mix');if(box.hidden)return;const all=strips(),x=$('#strips')?.scrollLeft||0;if(!all.includes(mch))mch=all[0];
+function drawMix(){const box=$('#mix');if(box.hidden)return;const all=strips(),x=$('#strips')?.scrollLeft||0;if(!all.includes(mch))mch=all[1]||MX;
  const strip=(t,i)=>`<div class="st${t==mch?' sel':''}${B.includes(t)?' bs':''}${t==MX?' ms':''}" data-ch="${i}"><button class="nm" title="${esc(t.name)}">${t.midi?'♪ ':''}${esc(t.name)}</button>
   <div class="leds">${FXN.map(n=>`<i class="${t.fx?.[n]?.on?'lit':''}" title="${FXNAME[n]}">${LED[n]}</i>`).join('')}</div>
   <div class="meter"><canvas class="vu" data-vu="${i}" width="10" height="120"></canvas><div class="fader" data-fd="${i}" title="Drag to set level. Double-click for 100%."><i style="bottom:${faderPos(t.vol)}%"></i></div></div><output>${t.vol}%</output>
-  <div>${t==MX?'':`<button data-mm="mute" data-i="${i}" class="${t.mute?'on':''}" title="Mute">M</button>`}${i<tracks().length?`<button data-mm="solo" data-i="${i}" class="${t.solo?'on':''}" title="Solo">S</button>`:''}</div></div>`;
+  <div>${t==MX?'':`<button data-mm="mute" data-i="${i}" class="${t.mute?'on':''}" title="Mute">M</button>`}${tracks().includes(t)?`<button data-mm="solo" data-i="${i}" class="${t.solo?'on':''}" title="Solo">S</button>`:''}</div></div>`;
  const unit=n=>{const p=fxOf(mch,n),o='x:'+n;let extra='';
   if(n=='delay')extra=`Time<select data-mx="dl_time">${[[1,'1/16'],[2,'1/8'],[3,'1/8 dotted'],[4,'1/4'],[6,'1/4 dotted'],[8,'1/2']].map(([v,l])=>`<option value="${v}"${v==p.dl_time?' selected':''}>${l}</option>`).join('')}</select>`;
   if(n=='side')extra=`Listen to<select data-mx="src"><option value="">Pick a channel</option>${all.filter(t=>t!=MX&&t!=mch).map(t=>`<option value="${cid(t)}"${cid(t)==p.src?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`;
@@ -1262,7 +1262,7 @@ document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;
   const [a,b]=smp().v,w=$('#wave').getBoundingClientRect(),r=reg(),anchor=r?(r.a+r.b)/2:a+(m-w.left)/w.width*(b-a);
   move=t=>{const span=(b-a)*d0/gap(t);view(r?anchor-span/2-(mid(t)-m)/w.width*span:anchor-(mid(t)-w.left)/w.width*span,span)}}
  else if(sel==='#tlw'){const z=BW;move=t=>zoomList(z*gap(t)/d0/BW,$('#cur')?.getBoundingClientRect().left||mid(t))}
- else{if(notesBefore&&rc){rc.notes=notesBefore;drawRoll()}const z=PR;
+ else{if(notesBefore&&rc){rc.notes=notesBefore;drawRoll()}if(rc&&selKeep){sel=new Set(selKeep.map(i=>rc.notes[i]).filter(Boolean));drawRoll()}const z=PR;
   move=t=>{const sc=$('#scroll'),x=mid(t)-sc.getBoundingClientRect().left-64,at=(sc.scrollLeft+x)/SW;PR=Math.max(.3,Math.min(5,z*gap(t)/d0));drawRoll();$('#scroll').scrollLeft=at*SW-x}}
  const targets=new Set([...e.touches].map(t=>t.target));
  const onMove=ev=>{ev.preventDefault();if(ev.touches.length===2)move(ev.touches)};
@@ -1473,5 +1473,7 @@ addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p|
   if(opened&&u.type=='pointerup'&&at(u)?.closest('#list')){cur=S.indexOf(s);R=s.regions.indexOf(r);toMidi();drawList()}};
  addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
 
+
+var selKeep;addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary&&rc&&e.target.closest('#scroll'))selKeep=[...sel].map(n=>rc.notes.indexOf(n))},true);
 </script>
 </body></html>
