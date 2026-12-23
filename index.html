@@ -335,7 +335,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 .shape{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:4px 6px!important}.shape::before,.shape::after{content:none!important}.shape svg{width:28px!important;height:18px!important;display:block}.shape path{fill:none!important;stroke:currentColor!important}.shape.on{background:#ff0!important;color:#000!important}
 @media(min-width:901px){.hd .brk{display:none!important}}
 #list{user-select:none;-webkit-user-select:none}
-[data-pad].blink,[data-pad].blink *{background:#fff!important;color:#000!important}
+[data-pad].blinkw{background:#fff!important;color:#000!important}[data-pad].blink{background:var(--d,#2d32ff)!important;color:#fff!important}[data-pad].blink *,[data-pad].blinkw *{background:transparent!important;color:inherit!important}
 #prog{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000c;color:#fff;touch-action:none}#prog progress{width:70%;margin-top:8px}#modal{z-index:70!important}
 </style></head><body>
 <script>
@@ -1504,8 +1504,8 @@ editBtn.onclick=()=>document.querySelector('[data-sub="region"]')?.click();
 let padDown=false,blink=false;
 addEventListener('pointerdown',e=>{if(e.target.closest('[data-pad]'))padDown=true},true);
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>padDown=false,true);
-setInterval(()=>{blink=!blink;const on=blink&&!padDown&&!kb&&S.length&&!document.body.classList.contains('padsfull')&&(mq.matches?document.body.dataset.sub=='region':!!$('#rctl')?.getClientRects().length);
- document.querySelectorAll('[data-pad]').forEach(p=>p.classList.toggle('blink',!!on&&pad(+p.dataset.pad)?.r===reg()))},400);
+setInterval(()=>{blink=!blink;const on=!padDown&&!kb&&S.length&&!document.body.classList.contains('padsfull')&&(mq.matches?document.body.dataset.sub=='region':!!$('#rctl')?.getClientRects().length);
+ document.querySelectorAll('[data-pad]').forEach(p=>{const me=!!on&&pad(+p.dataset.pad)?.r===reg();p.classList.toggle('blink',me&&blink);p.classList.toggle('blinkw',me&&!blink)})},400);
 
 // no shortcuts or gestures while the bar is up (a name prompt still works)
 for(const n of['keydown','keyup','touchstart','wheel','drop'])addEventListener(n,e=>{if(document.querySelector('#prog')&&!e.target.closest?.('#modal')){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false});
@@ -1536,8 +1536,8 @@ addEventListener('pointerdown',e=>{headTouch=e.pointerType==='touch';if(e.button
   if(drag){if(!roll)spot={s:spot?.s||tracks()[0],at:head/16};if(on)play()}else if(u.type=='pointerup'&&u.timeStamp-t0<400)setTimeout(()=>headMenu({preventDefault(){},clientX:x,clientY:y}),30)};
  addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
 addEventListener('contextmenu',e=>{if(headTouch&&e.target.matches?.('#cur,#head,#rh')){e.preventDefault();e.stopImmediatePropagation()}},true);
-(function followHead(){if(follow&&song&&!heldPtr.size)for(const[box,line,pad]of[['#tlw','#cur',null],['#scroll','#head',64]]){const b=$(box),l=$(line);if(!b?.clientWidth||!l)continue;
-  const q=b.getBoundingClientRect(),x=l.getBoundingClientRect().left-q.left,lead=pad??LW();if(x>q.width*.8||x<lead)b.scrollLeft+=x-lead-20}
+(function followHead(){if(follow&&song&&performance.now()-touched>800)try{for(const[box,line,pad]of[['#tlw','#cur',null],['#scroll','#head',64]]){const b=$(box),l=$(line);if(!b?.clientWidth||!l)continue;
+  const q=b.getBoundingClientRect(),x=l.getBoundingClientRect().left-q.left,lead=pad??LW();if(x>q.width*.8||x<lead)b.scrollLeft+=x-lead-20}}catch(e){}
  requestAnimationFrame(followHead)})();
 
 $('#stopb').onclick=()=>{endRec();stop();head=start=loop?loop[0]*16:0;for(const q of['#tlw','#scroll']){const b=$(q);if(b)b.scrollLeft=head/16*(q=='#tlw'?BW:SW*16)}ui();drawList()};
@@ -1550,5 +1550,7 @@ addEventListener('pointerup',e=>{const f=fit;fit=null;if(!f||Math.hypot(e.client
 
 // no pad menu from a finger; holding a pad is part of playing (right-click still works with a mouse)
 addEventListener('contextmenu',e=>{if(headTouch&&e.target.closest?.('[data-pad]')){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+var touched=-1e4;for(const n of['pointerdown','pointermove','wheel','touchmove'])addEventListener(n,e=>{if(n!=='pointermove'||e.buttons)touched=performance.now()},{capture:true,passive:true});
 </script>
 </body></html>
