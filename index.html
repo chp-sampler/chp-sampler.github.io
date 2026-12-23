@@ -321,12 +321,22 @@ body:not(:has([data-w=s].on)) #layout{padding-bottom:env(safe-area-inset-bottom,
 @media(pointer:coarse){#grid .n{overflow:visible}#grid .n::after{width:8px;right:0;top:0;bottom:0;background:#0007}}
 b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(--d)!important;align-self:stretch;box-sizing:border-box;flex:none}
 @media(max-width:700px), (pointer:coarse) and (max-width:900px){b:has(+#ruler){width:80px!important}}
+.hd{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}.hd .brk{display:block;flex-basis:100%;height:0}.lane>b{box-shadow:2px 0 0 #fff}
+@media (pointer:coarse){#wavep .pc{display:none}}
+.lane>b.arm{box-shadow:inset 5px 0 0 #ff0,2px 0 0 #fff;font-weight:700}
+@media (max-width:900px){#tabs,#mini{flex:none!important}}
+body:not(.gridopen) :is(#qbar,.gm){display:none!important}
+#wrap{position:relative}#syncb{position:absolute;right:4px;bottom:4px;z-index:3}#syncb[hidden]{display:none}
+#bsel{position:fixed;z-index:50;border:2px dashed #ff0;background:#ff03;pointer-events:none}
+.trim{width:100%}.trim svg{width:100%;height:60px;display:block}.trim label{display:flex;gap:6px}.trim input{flex:1}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){body[data-sub=region] #rctl .groups>*{display:flex!important;flex:1 1 100%}}
+.pb{display:flex;flex-direction:column;flex:1 1 100%;min-width:0;max-width:100%;align-items:stretch;gap:3px}.pb select,.pb input,.pb button{box-sizing:border-box;width:100%;min-width:0;max-width:100%;white-space:normal}
 </style></head><body>
 <script>
 (()=>{
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- if(!ios||app)return;
+ if(!ios||app||/[?#&]dev\b/.test(location.href))return;
  window.GATED=true;
  document.body.insertAdjacentHTML('afterbegin',`<style>body>:not(#gate){display:none!important}
  #gate{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--b);display:flex;padding:24px}
@@ -339,11 +349,11 @@ b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(
  <p>No “Add to Home Screen”? Open this page in Safari.</p></div></div>`);
 })();
 </script>
-<div class="p"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
-<button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
-<nav id="mobileNav" aria-label="Mobile workspace"><button type="button" data-mobile="wave" class="on">Edit + pads</button><button type="button" data-mobile="samples">Sample Browser</button></nav>
+<div class="p hd"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
+<button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><span class="brk"></span><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
+<nav id="mobileNav" aria-label="Mobile workspace"><button type="button" data-mobile="wave" class="on">Edit</button><button type="button" data-mobile="samples">Sample Browser</button></nav>
 <div id="layout"><div id="views"><div id="samp"><div id="main"><div class="p" id="tabs"></div><canvas id="mini"></canvas>
-<div id="editor" hidden><button data-fold="wavep">▼ Waveform</button><div class="p" id="wavep"><div id="wrap"><canvas id="wave"></canvas><div id="heads"></div></div><div id="grip" aria-label="Resize waveform"></div><button data-a="zin">Zoom in</button><button data-a="zout">Zoom out</button><button data-a="zreg">Zoom to region</button><button data-a="zall">Show all</button><div class="sb"><button data-a="left" aria-label="Scroll left">&lt;</button><div id="track"><div id="thumb"></div></div><button data-a="right" aria-label="Scroll right">&gt;</button></div></div><div id="subtabs"><button type="button" data-sub="wave">Wave</button><button type="button" data-sub="sample">Sample</button><button type="button" data-sub="region">Region</button><button type="button" data-sub="eq">EQ</button><button type="button" data-sub="play">Playing</button><button type="button" data-sub="edit">Edit</button></div><button data-fold="rctl">▼ Region settings</button><div class="p" id="rctl"></div><button data-fold="sctl">▼ Sample settings</button><div class="p" id="sctl"></div></div><div id="synth" class="p" hidden></div></div><aside><div id="sgrip" aria-label="Resize sample browser"></div><button id="stog" aria-label="Collapse sample browser">◄</button><div class="p"><button data-a="folder">Choose sample folder</button><button data-a="reconnect" id="recon" hidden></button><input type="file" id="dir" webkitdirectory multiple hidden><input id="find" placeholder="Search sounds" style="width:220px"><div id="files"></div></div>
+<div id="editor" hidden><button data-fold="wavep">▼ Waveform</button><div class="p" id="wavep"><div id="wrap"><canvas id="wave"></canvas><div id="heads"></div></div><div id="grip" aria-label="Resize waveform"></div><button class="pc" data-a="zin">Zoom in</button><button class="pc" data-a="zout">Zoom out</button><button data-a="zreg">Zoom to region</button><button class="pc" data-a="zall">Show all</button><button data-a="add">New region</button><button data-a="del">Delete region</button><div class="sb"><button data-a="left" aria-label="Scroll left">&lt;</button><div id="track"><div id="thumb"></div></div><button data-a="right" aria-label="Scroll right">&gt;</button></div></div><div id="subtabs"><button type="button" data-sub="wave">Wave</button><button type="button" data-sub="sample">Sample</button><button type="button" data-sub="region">Region</button></div><button data-fold="rctl">▼ Region settings</button><div class="p" id="rctl"></div><button data-fold="sctl">▼ Sample settings</button><div class="p" id="sctl"></div></div><div id="synth" class="p" hidden></div></div><aside><div id="sgrip" aria-label="Resize sample browser"></div><button id="stog" aria-label="Collapse sample browser">◄</button><div class="p"><button data-a="folder">Choose sample folder</button><button data-a="reconnect" id="recon" hidden></button><input type="file" id="dir" webkitdirectory multiple hidden><input id="find" placeholder="Search sounds" style="width:220px"><div id="files"></div></div>
 </aside></div>
 <div id="mix" hidden></div><div id="win" hidden><div class="p" id="list"></div>
 <div class="p" id="roll"><div id="bar"></div><div id="scroll"><div id="rr"><i id="rh"></i></div><div id="grid"></div></div></div></div></div><div id="side"><button data-fold="pads">▼ Pads</button><div id="pads"></div></div></div>
@@ -390,7 +400,7 @@ const region=(a,b)=>({k:freeKey(),eq:flat(),a,b,mode:'cut',group:null,timed:fals
 const swung=s=>{const m=1+(+$('#swing').value||0)/200,b=Math.floor(s/2)*2,u=s-b;return b+(u<1?u*m:m+(u-1)*(2-m))};
 const mk=(name,buf,o={})=>({name,buf,regions:[region(0,buf.duration)],clips:[],v:[0,buf.duration],speed:1,pitch:0,link:true,chan:'stereo',rate:0,group:nextGroup++,vol:100,pan:0,eq:flat(),cache:new Map,...o});
 const refs=new WeakMap,shared=new Map;
-const addSample=(name,buf)=>{S.push(mk(name,buf));cur=S.length-1;R=0;kb=null;ui()};
+const addSample=(name,buf)=>{S.push(mk(name,buf));cur=S.length-1;R=0;kb=null;ui();if(mq.matches){setMobilePanel('wave');scrollTo(0,0)}$('#tabs .on')?.scrollIntoView({block:'nearest',inline:'nearest'})};
 async function load(files){for(const f of files){try{addSample(f.name,await ctx().decodeAudioData(await f.arrayBuffer()))}catch(e){tell('Could not read '+f.name+'. Try WAV or MP3.')}}}
 const HANN=Float32Array.from({length:2048},(_,j)=>.5-.5*Math.cos(2*Math.PI*j/2048));
 function stretch(ch,k){const G=2048,H=1024,W=600,d=ch[0],len=Math.max(1,Math.floor(d.length*k)),out=ch.map(()=>new Float32Array(len));let prev=null;
@@ -434,7 +444,12 @@ function trigger(s,i,when,dur,vel=1){const r=s.regions[i];if(!r)return;const c=c
  const v={n,g,t,mode:r.mode,group:r.group??s.group};
  if(v.mode=='cut')voices.filter(o=>o.mode=='cut'&&o.group==v.group&&o.t<t).forEach(o=>kill(o,t));
  n.start(t,Math.min(off*p,buf.duration));if(v.mode=='hold'&&dur)kill(v,t+dur);
- Object.assign(v,{s,r,p,f,q,out,fd,t0:t-off,eq:e,vel,len:buf.duration});fades(v,r,t-off,buf.duration/p);voices.push(v);n.onended=()=>voices=voices.filter(o=>o!=v);return v}
+ Object.assign(v,{s,r,p,f,q,out,fd,t0:t-off,eq:e,vel,len:buf.duration});fades(v,r,t-off,buf.duration/p);voices.push(v);let lfo;
+ if(m.lfoDepth>0){const k=m.lfoDepth/100,w=m.lfoDest||'cut',amt=c.createGain();lfo=c.createOscillator();lfo.type=m.lfoWave||'sine';lfo.frequency.value=m.lfoHz||5;lfo.connect(amt);
+  if(w=='vol'){const tr=c.createGain();g.disconnect();g.connect(tr).connect(keyOnly?kin(m):chan(m).in);tr.gain.value=1-k/2;amt.gain.value=k/2;amt.connect(tr.gain)}
+  else{amt.gain.value=k*(w=='cut'?2400:200);amt.connect(w=='cut'?f.detune:n.detune)}
+  lfo.start(t)}
+ n.onended=()=>{lfo?.stop();voices=voices.filter(o=>o!=v)};return v}
 function kill(v,t){t=t||ac.currentTime;if(v.env)return releaseNote(v,t);v.end=Math.min(v.end??t,t);v.g.gain.setTargetAtTime(0,t,.004);try{v.n.stop(t+.03)}catch(e){}}
 // MIDI voices: oscillator or pitched sample, lowpass filter, one ADSR
 const hz=v=>40*450**(v/100);
@@ -499,7 +514,7 @@ const turn=(k,v)=>k=='vol'?(v<=100?v/200:.5+(v-100)/800):(v-RANGE[k][0])/(RANGE[
 const val=(k,f)=>Math.round(k=='vol'?(f<=.5?f*200:100+(f-.5)*800):RANGE[k][0]+f*(RANGE[k][1]-RANGE[k][0]));
 const sign=v=>(v>0?'+':'')+v;
 const tag=(k,v)=>/_(att|rel)$/.test(k)?v+' ms':k=='cp_ratio'?v+':1':k=='cp_thr'||k=='lm_ceil'?v+' dB':k=='cp_gain'||k=='lm_gain'?'+'+v+' dB':/^(ch|ph|dl|rv|sc)_/.test(k)?v+'%':k=='pan'?(v?(v<0?'L':'R')+Math.abs(v):'C'):k=='semi'?sign(v)+' st':k=='fine'?sign(v)+' ct':k=='shift'?sign(v)+' ms':k=='cutoff'?(v>=100?'Open':Math.round(hz(v))+' Hz'):k=='s'?v+'%':k=='a'||k=='d'||k=='r_'?v+' ms':k=='amt'?(kb?.dest=='cut'?sign(v/4)+' oct':sign(v)+' st'):v?(v>100?'+':'')+(20*Math.log10(v/100)).toFixed(1)+'dB':'Off';
-const LABEL={vol:'Level',pan:'Pan',semi:'Pitch',fine:'Fine',shift:'Shift',cutoff:'Cutoff',a:'Attack',d:'Decay',s:'Sustain',r_:'Release',amt:'Amount'};
+const LABEL={lfoHz:'Rate',lfoDepth:'Depth',vol:'Level',pan:'Pan',semi:'Pitch',fine:'Fine',shift:'Shift',cutoff:'Cutoff',a:'Attack',d:'Decay',s:'Sustain',r_:'Release',amt:'Amount'};
 const target=o=>o=='c'?mch:o[0]=='x'?fxEdit(mch,o.slice(2)):o=='s'?smp():o=='m'?kb:reg();
 const knob=(k,r,o='r')=>`<span class="kw">${LABEL[k]}<span class="dial"><span class="knob" data-k="${k}" data-o="${o}" style="--a:${turn(k,r[k])*270-135}deg"></span></span><output>${tag(k,r[k])}</output></span>`;
 const eqUI=o=>`<canvas class="peq" data-eq="${o}" title="Drag to move a point. Two-finger swipe up or down: peak width, or L and H steepness."></canvas><span class="qpot" data-q="${o}"><i></i><b>Q</b></span><button data-a="flat" data-o="${o}">Flat</button>`;
@@ -509,9 +524,10 @@ function drawEnv(){const e=$('#env');if(!e||!kb)return;const{a,d,s,r_}=kb,hold=6
 var FXO='',POPEN=false;
 addEventListener('click',e=>{const b=e.target.closest('[data-fxopen],[data-fxon]');if(!b)return;const n=b.dataset.fxopen||b.dataset.fxon;FXO=b.dataset.fxopen&&FXO===n?'':n;document.querySelectorAll('.unit').forEach(u=>u.classList.toggle('open',u.querySelector('[data-fxopen]')?.dataset.fxopen===FXO))},true);
 const grp=(title,body)=>`<fieldset class="grp"><legend>${title}</legend>${body}</fieldset>`;
-function synthUI(){const m=kb,osc=m.type=='osc';return`<div class="groups">${grp(esc(m.name),(osc?opt('wave',m.wave,[['sine','Sine'],['triangle','Triangle'],['square','Square'],['sawtooth','Saw']]):'')+(osc?knob('fine',m,'m'):'')+knob('vol',m,'m')+knob('cutoff',m,'m'))}${osc?'':grp('EQ',eqUI('m',m))}</div>
+function synthUI(){kb.lfoHz??=5;kb.lfoDepth??=0;const m=kb,osc=m.type=='osc';return`<div class="groups">${grp(esc(m.name),(osc?shapes('wave',m.wave):'')+(osc?knob('fine',m,'m'):'')+knob('vol',m,'m')+knob('cutoff',m,'m'))}${osc?'':grp('EQ',eqUI('m',m))}</div>
  <div class="groups">${grp('Envelope',`Shapes${opt('dest',m.dest,[['vol','Volume'],['cut','Cutoff'],['pitch','Pitch']])}${knob('a',m,'m')}${knob('d',m,'m')}${knob('s',m,'m')}${knob('r_',m,'m')}${m.dest=='vol'?'':knob('amt',m,'m')}<svg id="env" viewBox="0 0 500 110" preserveAspectRatio="none"></svg>`)}</div>
- <div class="piano">${MUSIC.map((c,i)=>`<button data-note="${i}" class="${[1,3,6,8,10].includes(i%12)?'bk':''}">${c=='Semicolon'?';':c=='Quote'?"'":c.slice(3)}<br>${noteName(12*(oct+1)+i)}</button>`).join('')}</div>
+ <div class="groups">${grp('LFO',shapes('lfoWave',m.lfoWave||'sine')+opt('lfoDest',m.lfoDest||'cut',[['cut','Cutoff'],['pitch','Pitch'],['vol','Volume']])+knob('lfoHz',m,'m')+knob('lfoDepth',m,'m'))}</div>
+ ${m.type=='smp'?trimUI(m):''}<div class="piano">${MUSIC.map((c,i)=>`<button data-note="${i}" class="${[1,3,6,8,10].includes(i%12)?'bk':''}">${c=='Semicolon'?';':c=='Quote'?"'":c.slice(3)}<br>${noteName(12*(oct+1)+i)}</button>`).join('')}</div>
  <button data-a="octd">Octave down (Z)</button><button data-a="octu">Octave up (X)</button>`}
 let shown=4;
 (function frame(){requestAnimationFrame(frame);
@@ -540,11 +556,11 @@ function ui(){
  if(kb){$('#synth').innerHTML=synthUI();drawEnv()}else $('#synth').innerHTML='';
  if(!S.length)$('#sctl').innerHTML=$('#rctl').innerHTML='';
  if(S.length&&!kb){const s=smp(),r=reg(),est=r.beats*60/(r.b-r.a),lk=r.timed&&r.sync!='off'?' disabled title="Set by region sync"':'';
-  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}`)
+  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}${lk?'<small>Locked: a region’s Sync is setting speed and pitch. Set Sync to None to edit.</small>':''}`)
   +grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
-  +grp('Sample mix',knob('vol',s,'s')+eqUI('s',s))+'</div>';
+  +grp('Sample EQ',knob('vol',s,'s')+eqUI('s',s))+'</div>';
   $('#rctl').innerHTML='<div class="groups">'+grp('Region ('+(keys[r.k]?esc(keys[r.k].label):R+1)+')',['vol','pan','semi','fine','shift'].map(k=>knob(k,r)).join('')+'Stretch'+opt('alg',r.alg||'melodic',[['melodic','Melodic'],['drums','Drums']]))+grp('Region EQ',eqUI('r',r))
-  +grp('Playing',`${opt('mode',r.mode,[['cut','Choke'],['oneshot','Play to end'],['hold','While held']])}Output${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}<button data-a="allmode" title="Set every region of this sample to this mode">Apply to all regions</button>${r.mode=='cut'?'Choke group'+num('group',r.group??s.group):''}<button data-a="timed" class="${r.timed?'on':''}">Match tempo</button>${r.timed?`Beats${num('beats',r.beats)}<span>≈ ${est.toFixed(2)} BPM</span><button data-a="split">Split beats to pads</button>Sync${opt('sync',r.sync,[['off','Off'],['tempo','Tempo only'],['repitch','Tempo + pitch']])}`:''}`)
+  +grp('Pad behavior',`<label class="pb">When played<select data-f="mode">${[['cut','Cut off others in its group'],['oneshot','Play to the end'],['hold','Play only while held']].map(([v,n])=>`<option value="${v}"${r.mode==v?' selected':''}>${n}</option>`).join('')}</select></label>${r.mode=='cut'?`<label class="pb">Cut-off group number${num('group',r.group??s.group)}</label>`:''}<div class="pb"><button data-a="allmode">Use “When played” on all regions</button></div><label class="pb">Mixer channel${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}</label><label class="pb">Timing<select data-rt><option value="">Normal</option><option value="1"${r.timed?' selected':''}>Beat matched</option></select></label>${r.timed?`<label class="pb">Length in beats${num('beats',r.beats)}</label><div class="pb">Original tempo: about ${est.toFixed(2)} BPM</div><div class="pb"><button data-a="split">Put each beat on its own pad</button></div>`:''}`)
   +grp('Edit','<button data-a="add">New region</button><button data-a="del">Delete region</button><button data-a="tomidi">Play as instrument</button>')+'</div>';
   draw()}
  $('#pads').innerHTML='<div class="pages">'+['A','B','C'].map((n,i)=>`<button data-pg="${i}" class="${i==page?'on':''}">Page ${n}: ${esc(keys[i*16].label)}…${esc(keys[i*16+15].label)}</button>`).join('')+`<button data-pg="3" class="${page==3?'on':''}">Instruments</button></div>`+(page==3
@@ -553,9 +569,9 @@ function ui(){
  mini();document.querySelectorAll('.peq:not([data-eq=c])').forEach(drawEq);drawList();
  drawRoll();drawMix()}
 
-function drawList(){const x=$('#tlw')?.scrollLeft||0;BW=pz||Math.max(48,(innerWidth-500)/16);const lh=Math.max(64,Math.min(130,(innerHeight-198)/(tracks().length||1))),step=psnap&&psnap*BW>=6?psnap*BW:0;
+function drawList(){const x=$('#tlw')?.scrollLeft||0,y=$('#tlw')?.scrollTop||0;BW=pz||Math.max(48,(innerWidth-500)/16);const lh=Math.max(64,Math.min(130,(innerHeight-198)/(tracks().length||1))),step=psnap&&psnap*BW>=6?psnap*BW:0;
  const bg=`linear-gradient(90deg,#fff9 2px,#0000 2px) 0 0/${BW}px 100%${step?`,linear-gradient(90deg,#fff3 1px,#0000 1px) 0 0/${step}px 100%`:''},var(--d)`,left=c=>`left:${c.at*BW}px;width:${c.bars*BW}px`;
- $('#list').innerHTML=`<div class="tools"><button data-a="addosc">+ Oscillator track</button>${kb?'<button data-a="msound">Edit sound</button>':''}<button data-a="lzout">Zoom out</button><button data-a="lzin">Zoom in</button><label class="nw">Snap${opt('psnap',psnap,[[1,'1 bar'],[.5,'1/2'],[.25,'1/4'],[.125,'1/8'],[.0625,'1/16'],[0,'Off']])}</label></div>`+(tracks().length?`<div id="tlw"><div id="tl" style="width:${LW()+64*BW}px"><div class="lane" style="height:32px"><b>Bar</b><div class="tr" id="ruler">${[...Array(64)].map((_,i)=>`<span style="width:${BW}px">${i+1}</span>`).join('')}${loop?`<em title="Click to turn the loop off. Drag an end to resize, or the middle to move." style="left:${loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></em>`:''}</div></div>${tracks().map((s,j)=>`<div class="lane" style="height:${lh}px"><b data-trk="${j}" class="${s==kb?'arm':''}"><span>${s.midi?'♪ ':''}${esc(s.name)}</span><i class="msb">${ms(s,j)}</i></b><div class="tr" data-l="${j}" style="background:${bg}">${s.clips.map((c,i)=>`<div class="cl${csel.has(c)?' sel':''}" data-c="${i}" style="${left(c)}">${+c.bars.toFixed(2)} bar${c.notes.filter(n=>n.s>=0&&n.s<c.bars*16).map(n=>`<i style="left:${n.s/c.bars/.16}%;width:${n.l/c.bars/.16}%;top:${s.midi?22+(HI-n.r)*75/(HI-LO):22+n.r*4.6}%;opacity:${.25+.75*(n.vel??1)}"></i>`).join('')}</div>`).join('')}</div></div>`).join('')}${loop?`<div id="lpz" style="left:${LW()+loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></div>`:''}<div id="cur" style="left:${LW()+(spot?.at||0)*BW}px"></div><div id="mark"></div></div></div>`:'');if($('#tlw'))$('#tlw').scrollLeft=x}
+ $('#list').innerHTML=`<div class="tools"><button data-a="addosc">+ Oscillator track</button>${kb?'<button data-a="msound">Edit sound</button>':''}<button data-a="lzout">Zoom out</button><button data-a="lzin">Zoom in</button><button data-gridm>Grid</button><label class="nw gm">Snap${opt('psnap',psnap,[[1,'1 bar'],[.5,'1/2'],[.25,'1/4'],[.125,'1/8'],[.0625,'1/16'],[0,'Off']])}</label></div>`+(tracks().length?`<div id="tlw"><div id="tl" style="width:${LW()+64*BW}px"><div class="lane" style="height:32px"><b>Bar</b><div class="tr" id="ruler">${[...Array(64)].map((_,i)=>`<span style="width:${BW}px">${i+1}</span>`).join('')}${loop?`<em title="Click to turn the loop off. Drag an end to resize, or the middle to move." style="left:${loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></em>`:''}</div></div>${tracks().map((s,j)=>`<div class="lane" style="height:${lh}px"><b data-trk="${j}" class="${s==(kb||S[cur])?'arm':''}"><span>${s.midi?'♪ ':''}${esc(s.name)}</span><i class="msb">${ms(s,j)}</i></b><div class="tr" data-l="${j}" style="background:${bg}">${s.clips.map((c,i)=>`<div class="cl${csel.has(c)?' sel':''}" data-c="${i}" style="${left(c)}">${+c.bars.toFixed(2)} bar${c.notes.filter(n=>n.s>=0&&n.s<c.bars*16).map(n=>`<i style="left:${n.s/c.bars/.16}%;width:${n.l/c.bars/.16}%;top:${s.midi?22+(HI-n.r)*75/(HI-LO):22+n.r*4.6}%;opacity:${.25+.75*(n.vel??1)}"></i>`).join('')}</div>`).join('')}</div></div>`).join('')}${loop?`<div id="lpz" style="left:${LW()+loop[0]*BW}px;width:${(loop[1]-loop[0])*BW}px"></div>`:''}<div id="cur" style="left:${LW()+(spot?.at||0)*BW}px"></div><div id="mark"></div></div></div>`:'');if($('#tlw')){$('#tlw').scrollLeft=x;$('#tlw').scrollTop=y}}
 function zoomList(f,cx){const w=$('#tlw');if(!w)return;const off=cx!=null?cx-w.getBoundingClientRect().left-LW():w.clientWidth/2-80,bar=(w.scrollLeft+off)/BW;pz=Math.max(16,Math.min(2400,BW*f));drawList();$('#tlw').scrollLeft=bar*BW-off}
 $('#list').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomList(Math.exp(-e.deltaY*.01),e.clientX)}},{passive:false});
 function menu(x,y,items){$('#menu')?.remove();const m=document.body.appendChild(Object.assign(document.createElement('div'),{id:'menu'}));
@@ -683,7 +699,7 @@ async function listFiles(){const box=$('#files'),run=++listRun;if(!folder){box.t
  for(const[item,depth,label]of rows){const row=box.appendChild(document.createElement('div')),add=(text,fn)=>{const b=row.appendChild(document.createElement('button'));b.textContent=text;b.title=item.path;b.onclick=fn;return b};
   row.className=item.kids?'dir':'file';row.style.paddingLeft=depth*12+'px';
   if(item.kids)add((item.open?'▼ ':'► ')+label,async()=>{item.open=!item.open;try{if(item.open)await expand(item)}catch(e){tell('The folder "'+item.path+'" is missing.')}listFiles()});
-  else{add(label,()=>audition(item)).ondblclick=()=>addItem(item);add('Add',()=>addItem(item))}}}
+  else{const a=add(label,()=>audition(item));if(!mq.matches)a.ondblclick=()=>addItem(item);add('Add',()=>addItem(item));add('Replace',()=>pickReplace(item))}}}
 $('#find').oninput=listFiles;
 const enc=f=>{const u=new Uint8Array(Int16Array.from(f,v=>Math.max(-1,Math.min(1,v))*32767).buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const dec=s=>Float32Array.from(new Int16Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),v=>v/32767);
@@ -711,8 +727,7 @@ const db=(mode,fn,store='p')=>new Promise((ok,no)=>{const q=indexedDB.open('chop
 function modal(build){return new Promise(done=>{$('#modal')?.remove();const m=document.body.appendChild(Object.assign(document.createElement('div'),{id:'modal'})),box=m.appendChild(document.createElement('div'));
  const close=v=>{m.remove();done(v)},el=(parent,tag,props)=>parent.appendChild(Object.assign(document.createElement(tag),props));box.setAttribute('role','dialog');m.onkeydown=e=>{if(e.key=='Escape')close(null)};build(box,el,close)})}
 const tell=text=>modal((box,el,close)=>{el(box,'p',{textContent:text});el(el(box,'div',{className:'row'}),'button',{textContent:'OK',onclick:()=>close()}).focus()});
-const ask=(text,yes)=>modal((box,el,close)=>{el(box,'p',{textContent:text});el(box,'button',{textContent:'Full song (one WAV)',onclick:()=>{close();stemFx=true;exportStems(false,true)}});
- const row=el(box,'div',{className:'row stemrow'});el(row,'button',{textContent:'Cancel',onclick:()=>close(false)});el(row,'button',{textContent:yes,onclick:()=>close(true)}).focus()});
+const ask=(text,yes)=>modal((box,el,close)=>{el(box,'p',{textContent:text}); const row=el(box,'div',{className:'row stemrow'});el(row,'button',{textContent:'Cancel',onclick:()=>close(false)});el(row,'button',{textContent:yes,onclick:()=>close(true)}).focus()});
 const askName=(title='Name this project',yes='Save')=>modal((box,el,close)=>{el(box,'p',{textContent:title});const input=el(box,'input',{value:pname,maxLength:60}),row=el(box,'div',{className:'row'});
  const ok=()=>{const v=input.value.trim();v?close(v):input.focus()};input.onkeydown=e=>{if(e.key=='Enter')ok()};el(row,'button',{textContent:'Cancel',onclick:()=>close(null)});el(row,'button',{textContent:yes,onclick:ok});input.focus()});
 async function saveProject(as,ext='.chp'){endRec();let name=pname;
@@ -752,7 +767,7 @@ function duplicate(t){if(t.midi){kb={...t,name:t.name+' copy',clips:[],eq:[...t.
 async function remove(t){if(!await ask('Delete "'+t.name+'"'+(t.clips.length?' and its clips':'')+'?','Delete'))return;endRec();stop();
  S=S.filter(s=>s!=t);M=M.filter(m=>m!=t);csel=new Set;cclip=cclip.filter(o=>o.s!=t);clip=[];sel.clear();held={};
  mixSync();if(spot?.s==t)spot=null;if(rollS==t)rollS=null;if(kb==t)kb=null;cur=Math.max(0,Math.min(cur,S.length-1));R=0;ui()}
-const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[...(t.midi?[]:[['Replace sample…',()=>replaceSample(t)]]),['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
+const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[...(t.midi?(t.type=='smp'?[['Turn back into sample',()=>toSample(t)]]:[]):[['Convert to instrument',()=>convert(t)],['Replace sample…',()=>replaceSample(t)]]),['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
 
 function applyTheme(bg,accent){
  document.documentElement.style.setProperty('--b',bg);
@@ -797,12 +812,12 @@ mq.addEventListener('change',syncLayout);syncLayout();
 document.querySelector('#mobileNav')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-mobile]');if(b)setMobilePanel(b.dataset.mobile);
 });
-function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['Preferences…',openPreferences],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['New',newProject],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Save as a zip package',()=>saveProject(false,'.zip')],['Export stems…',stemDialog],['Load sample…',()=>$('#file').click()],['Open file…',()=>$('#proj').click()]])}
+function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['New',newProject],['Open file…',()=>$('#proj').click()],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Save as a zip package',()=>saveProject(false,'.zip')],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Load sample…',()=>$('#file').click()],['Export full song (WAV)',()=>{stemFx=true;exportStems(false,true)}],['Export stems…',stemDialog],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['Preferences…',openPreferences]])}
 $('#stog').onclick=()=>{const min=$('#samp').classList.toggle('min');$('#stog').textContent=min?'►':'◄';draw0()};
 const draw0=()=>{if(S.length)draw()};
 $('#sgrip').onpointerdown=()=>{if($('#samp').classList.contains('min'))return;onpointermove=m=>{$('#samp').style.setProperty('--sw',Math.max(180,Math.min(innerWidth*.6,m.clientX-$('aside').getBoundingClientRect().left))+'px');draw0()};onpointerup=()=>onpointermove=onpointerup=null};
 function drawRoll(){const s=rollS;$('#roll').style.display=s?'block':'none';$('#list').hidden=!!s;if(!s)return;
- $('#bar').innerHTML=`<button data-a="close">Back to playlist</button><span>${esc(s.name)}</span><button data-a="vel" class="${velMode?'on':''}">Velocity</button>Bars${num('bars',rc.bars)}<label class="nw">Snap${opt('snap',snap,[[0,'Off (free)'],[4,'1/4'],[2,'1/8'],[4/3,'1/8 triplet'],[1,'1/16'],[2/3,'1/16 triplet'],[.5,'1/32']])}</label>`;
+ $('#bar').innerHTML=`<button data-a="close">Back to playlist</button><span>${esc(s.name)}</span><button data-a="vel" class="${velMode?'on':''}">Velocity</button><label class="nw" style="white-space:nowrap">Bars${num('bars',rc.bars)}</label><button data-gridm>Grid</button><label class="nw gm">Snap${opt('snap',snap,[[0,'Off (free)'],[4,'1/4'],[2,'1/8'],[4/3,'1/8 triplet'],[1,'1/16'],[2/3,'1/16 triplet'],[.5,'1/32']])}</label>`;
  const sc=$('#scroll'),g=$('#grid'),H=Math.max(320,innerHeight-sc.getBoundingClientRect().top-40);sc.style.height=sc.style.maxHeight=H+'px';
  shown=rec?Math.max(rc.bars,Math.floor((ac.currentTime-rec.t0)/rec.sd/16)+1):rc.bars;
  RH=s.midi?20:Math.max(20,(H-20)/16);if(matchMedia('(pointer:coarse)').matches)RH=Math.max(RH,28);const rows=s.midi?HI-LO+1:Math.max(16,s.regions.length);SW=Math.max(20,(sc.clientWidth-64)/(Math.min(shown,4)*16));SW=Math.max(6,SW*PR);
@@ -877,7 +892,7 @@ addEventListener('click',e=>{const d=e.target.dataset,a=d.a,s=smp();
 addEventListener('change',e=>{if(e.target.id=='bpm')return mixSync();if(e.target.id=='file')return load(e.target.files);
  if(e.target.id=='proj'){const f=e.target.files[0];e.target.value='';return f&&openProject(f,f.name.replace(/\.(chp|json|zip)$/i,''))}
  if(e.target.id=='dir'){const files=[...e.target.files];e.target.value='';if(!files.length)return;const root=treeFromFiles(files);return useFolder({id:null,name:root.name,root})}const f=e.target.dataset.f;if(!f)return;let v=e.target.value;e.target.blur();
- if(f=='wave'||f=='dest'){kb[f]=v;return ui()}if(f=='snap'){snap=+v;return drawRoll()}if(f=='psnap'){psnap=+v;return drawList()}
+ if(f=='wave'||f=='dest'||f=='lfoDest'){kb[f]=v;return ui()}if(f=='snap'){snap=+v;return drawRoll()}if(f=='psnap'){psnap=+v;return drawList()}
  if(f=='bars'){rc.bars=Math.max(1,Math.min(64,Math.round(v)||4));fitClips(rollS);return ui()}
  const s=smp();if(!['chan','mode','sync','alg'].includes(f))v=+v;
  if(f=='speed')v=Math.max(.25,Math.min(4,v||1));if(f=='beats')v=Math.max(1,Math.min(64,Math.round(v)||4));
@@ -1326,10 +1341,10 @@ document.addEventListener('touchstart',e=>{const t=[...e.touches];two=t.length==
 function twoMove(e){if(two&&[...e.touches].some(f=>two.p.some(([id,x,y])=>id===f.identifier&&Math.hypot(f.clientX-x,f.clientY-y)>12)))two=null}
 function twoEnd(e){if(!two||e.touches.length)return;const ok=e.timeStamp-two.at<300;two=null;if(ok){$('#menu')?.remove();step(hist,redo);say('Undo')}}
 // swap the audio but keep the clips, settings and chop positions
-function replaceSample(t){const f=Object.assign(document.createElement('input'),{type:'file',accept:'audio/*'});
- f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const buf=await ctx().decodeAudioData(await file.arrayBuffer()),k=buf.duration/t.buf.duration;
+function replaceSample(t,given){const f=Object.assign(document.createElement('input'),{type:'file',accept:'audio/*'});
+ f.onchange=async()=>{const file=given||f.files[0];if(!file)return;try{const buf=given?given.buf:await ctx().decodeAudioData(await file.arrayBuffer()),k=buf.duration/t.buf.duration;
    stop();t.buf=buf;t.name=file.name;for(const r of t.regions){r.a*=k;r.b*=k}t.v=[0,buf.duration];t.cache.clear();ui();drawList();say('Sample replaced')}catch(e){tell('Could not read '+file.name+'. Try WAV or MP3.')}};
- f.click()}
+ given?f.onchange():f.click()}
 // touch: forgiving note grab, with a resize zone that reaches past the right end
 function noteNear(x,y){let best=null,score=1e9;for(const el of document.querySelectorAll('#grid .n')){const q=el.getBoundingClientRect();
  if(x<q.left-6||x>q.right+22||y<q.top-6||y>q.bottom+6)continue;const d=Math.max(q.left-x,0,x-q.right)+Math.max(q.top-y,0,y-q.bottom)*2;if(d<score){score=d;best=el}}return best}
@@ -1380,5 +1395,71 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
   const end=()=>{node.removeEventListener('gesturechange',move);node.removeEventListener('gestureend',end)};
   node.addEventListener('gesturechange',move);node.addEventListener('gestureend',end)},true);
 })();
+
+const keepScroll=(sel,fn)=>(...a)=>{const at=[];for(let e=$(sel);e;e=e.parentElement)at.push([e,e.scrollTop]);const r=fn(...a);for(const[e,t]of at)e.scrollTop=t;return r};
+ui=keepScroll('#synth',ui);drawList=keepScroll('#list',drawList);
+
+async function pickReplace(item){const list=S.filter(t=>!t.midi);if(!list.length)return tell('There are no samples to replace yet.');
+ const t=await modal((box,el,close)=>{el(box,'p',{textContent:'Replace which sample?'});for(const t of list)el(box,'button',{textContent:t.name,onclick:()=>close(t)});el(box,'button',{textContent:'Cancel',onclick:()=>close(null)})});
+ if(!t)return;try{replaceSample(t,{name:item.name,buf:await decodeItem(item)})}catch(e){unreadable(item)}}
+// hold the middle of a region (not an edge) to delete it
+$('#wave').addEventListener('pointerdown',e=>{if(e.button||!drag||drag.edge=='a'||drag.edge=='b'||drag.edge=='fi'||drag.edge=='fo')return;
+ const el=e.currentTarget,x=e.clientX,y=e.clientY,q=el.getBoundingClientRect(),v=smp().v,at=v[0]+(x-q.left)/q.width*(v[1]-v[0]);
+ if(at<reg().a||at>reg().b)return;
+ const off=()=>{clearTimeout(id);removeEventListener('pointermove',move);removeEventListener('pointerup',off);removeEventListener('pointercancel',off)},
+  move=m=>{if(Math.hypot(m.clientX-x,m.clientY-y)>8)off()},
+  id=setTimeout(async()=>{off();drag=null;if(await ask('Delete this region?','Delete'))document.querySelector('[data-a="del"]').click()},600);
+ addEventListener('pointermove',move);addEventListener('pointerup',off);addEventListener('pointercancel',off)});
+
+Object.assign(RANGE,{lfoHz:[1,20],lfoDepth:[0,100]});
+const PATHS={sine:'M2 10Q9-4 16 10T30 10',triangle:'M2 10L9 3 23 17 30 10',square:'M2 10V3H16V17H30V10',sawtooth:'M2 10L16 3V17L30 10'};
+function shapes(k,on){return Object.entries(PATHS).map(([w,d])=>`<button type="button" class="shape${w==on?' on':''}" data-sh="${k}" data-sv="${w}" aria-label="${w}" title="${w}"><svg viewBox="0 0 32 20" width="32" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg></button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b&&kb){kb[b.dataset.sh]=b.dataset.sv;ui()}});
+// stop long settings from squeezing the name list on phones
+
+function drop(t){if(t.clips.length)return;S=S.filter(o=>o!=t);M=M.filter(o=>o!=t);cur=Math.max(0,Math.min(cur,S.length-1));R=0}
+function convert(t){const at=t==smp()?R:0;kb=null;cur=S.indexOf(t);R=at;toMidi();drop(t);mixSync();ui();drawList()}
+function toSample(m){addSample(m.name,m.buf);const t=smp();t.regions[0].a=m.r.a;t.regions[0].b=m.r.b;drop(m);cur=S.indexOf(t);mixSync();ui();drawList()}
+// start and end of a sample instrument
+function trimUI(m){const d=m.buf.duration,c=m.buf.getChannelData(0),n=Math.floor(c.length/200)||1;let p='';
+ for(let i=0;i<200;i++){let a=0;for(let j=i*n;j<(i+1)*n&&j<c.length;j+=8)a=Math.max(a,Math.abs(c[j]));p+=`M${i} ${30-a*29}V${30+a*29}`}
+ return`<div class="trim"><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path d="${p}" stroke="currentColor"/></svg>${['a','b'].map(k=>`<label>${k=='a'?'Start':'End'}<input type="range" data-tr="${k}" min="0" max="${d}" step="0.001" value="${m.r[k]}"></label>`).join('')}</div>`}
+document.addEventListener('input',e=>{const k=e.target.dataset.tr;if(!k||!kb)return;const v=+e.target.value;kb.r[k]=k=='a'?Math.min(v,kb.r.b-.01):Math.max(v,kb.r.a+.01);e.target.value=kb.r[k];kb.cache.clear()});
+// Grid button shows snap and quantize
+document.addEventListener('click',e=>{if(e.target.closest('[data-gridm]'))document.body.classList.toggle('gridopen')});
+// time regions and the floating Sync button
+const syncBtn=document.createElement('button');syncBtn.id='syncb';syncBtn.textContent='Sync';$('#wrap').append(syncBtn);
+const syncShow=()=>syncBtn.hidden=!(S.length&&!kb&&reg()?.timed);
+const uiBase=ui;ui=(...a)=>{const r=uiBase(...a);syncShow();return r};
+document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;live(r);ui();
+ if(r.timed){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}});
+syncBtn.onpointerdown=e=>e.stopPropagation();
+syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Sync to tempo'});const q=el(box,'select',{});
+ for(const[k,n]of[['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']])el(q,'option',{value:k,textContent:n,selected:r.sync==k});
+ el(box,'button',{textContent:'Done',onclick:()=>close(q.value)})});if(v){r.sync=v;live(r);ui()}};
+syncShow();
+// press, hold, then drag draws a selection box in the piano roll and playlist
+addEventListener('pointerdown',e=>{const area=e.target.closest('#grid,#list .tr:not(#ruler)');if(!area||e.button)return;
+ const x=e.clientX,y=e.clientY,roll=area.id=='grid',el=e.target;let armed=false,box;
+ const block=t=>{if(armed)t.preventDefault()};el.addEventListener('touchmove',block,{passive:false});
+ const id=setTimeout(()=>armed=true,450);
+ const move=m=>{if(m.pointerId!=e.pointerId)return;if(!box){if(Math.hypot(m.clientX-x,m.clientY-y)<9)return;if(!armed)return end();
+   onpointermove=onpointerup=null;$('#menu')?.remove();box=document.body.appendChild(document.createElement('div'));box.id='bsel'}
+  m.stopImmediatePropagation();Object.assign(box.style,{left:Math.min(x,m.clientX)+'px',top:Math.min(y,m.clientY)+'px',width:Math.abs(m.clientX-x)+'px',height:Math.abs(m.clientY-y)+'px'})};
+ const end=()=>{clearTimeout(id);el.removeEventListener('touchmove',block);removeEventListener('pointermove',move,true);removeEventListener('pointerup',end,true);removeEventListener('pointercancel',end,true);
+  if(!box)return;const q=box.getBoundingClientRect();box.remove();box=null;
+  const hit=[...document.querySelectorAll(roll?'#grid .n':'#list .cl')].filter(n=>{const b=n.getBoundingClientRect();return b.right>q.left&&b.left<q.right&&b.bottom>q.top&&b.top<q.bottom});
+  if(roll){sel=new Set(hit.map(n=>rc.notes[n.dataset.n]));drawRoll()}else{csel=new Set(hit.map(n=>tracks()[n.closest('.tr').dataset.l].clips[n.dataset.c]));drawList()}};
+ addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
+
+// drag a pad over Playlist to open it, then drop to make an instrument track
+addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p||e.button)return;const{s,r}=pad(+p.dataset.pad);if(!r)return;
+ const x=e.clientX,y=e.clientY;let opened=false;const at=m=>document.elementFromPoint(m.clientX,m.clientY);
+ const move=m=>{if(m.pointerId==e.pointerId&&!opened&&Math.hypot(m.clientX-x,m.clientY-y)>12&&at(m)?.closest('[data-w="p"]')){opened=true;show('p')}};
+ const end=u=>{if(u.pointerId!=e.pointerId)return;removeEventListener('pointermove',move,true);removeEventListener('pointerup',end,true);removeEventListener('pointercancel',end,true);
+  if(opened&&u.type=='pointerup'&&at(u)?.closest('#list')){cur=S.indexOf(s);R=s.regions.indexOf(r);toMidi();drawList()}};
+ addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
+
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 </script>
 </body></html>
