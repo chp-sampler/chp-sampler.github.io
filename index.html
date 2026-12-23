@@ -326,7 +326,7 @@ b:has(+#ruler){position:sticky;left:0;top:0;z-index:10!important;background:var(
 .lane>b.arm{box-shadow:inset 5px 0 0 #ff0,2px 0 0 #fff;font-weight:700}
 @media (max-width:900px){#tabs,#mini{flex:none!important}}
 body:not(.gridopen) :is(#qbar,.gm){display:none!important}
-#wrap{position:relative}#syncb{position:absolute;right:4px;bottom:4px;z-index:3}#syncb[hidden]{display:none}
+#wrap{position:relative}#wtools{position:absolute;right:4px;bottom:4px;z-index:3;display:flex;gap:4px}#wtools[hidden]{display:none}
 #bsel{position:fixed;z-index:50;border:2px dashed #ff0;background:#ff03;pointer-events:none}
 .trim{width:100%}.trim svg{width:100%;height:60px;display:block}.trim label{display:flex;gap:6px}.trim input{flex:1}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){body[data-sub=region] #rctl .groups>*{display:flex!important;flex:1 1 100%}}
@@ -444,12 +444,7 @@ function trigger(s,i,when,dur,vel=1){const r=s.regions[i];if(!r)return;const c=c
  const v={n,g,t,mode:r.mode,group:r.group??s.group};
  if(v.mode=='cut')voices.filter(o=>o.mode=='cut'&&o.group==v.group&&o.t<t).forEach(o=>kill(o,t));
  n.start(t,Math.min(off*p,buf.duration));if(v.mode=='hold'&&dur)kill(v,t+dur);
- Object.assign(v,{s,r,p,f,q,out,fd,t0:t-off,eq:e,vel,len:buf.duration});fades(v,r,t-off,buf.duration/p);voices.push(v);let lfo;
- if(m.lfoDepth>0){const k=m.lfoDepth/100,w=m.lfoDest||'cut',amt=c.createGain();lfo=c.createOscillator();lfo.type=m.lfoWave||'sine';lfo.frequency.value=m.lfoHz||5;lfo.connect(amt);
-  if(w=='vol'){const tr=c.createGain();g.disconnect();g.connect(tr).connect(keyOnly?kin(m):chan(m).in);tr.gain.value=1-k/2;amt.gain.value=k/2;amt.connect(tr.gain)}
-  else{amt.gain.value=k*(w=='cut'?2400:200);amt.connect(w=='cut'?f.detune:n.detune)}
-  lfo.start(t)}
- n.onended=()=>{lfo?.stop();voices=voices.filter(o=>o!=v)};return v}
+ Object.assign(v,{s,r,p,f,q,out,fd,t0:t-off,eq:e,vel,len:buf.duration});fades(v,r,t-off,buf.duration/p);voices.push(v);n.onended=()=>voices=voices.filter(o=>o!=v);return v}
 function kill(v,t){t=t||ac.currentTime;if(v.env)return releaseNote(v,t);v.end=Math.min(v.end??t,t);v.g.gain.setTargetAtTime(0,t,.004);try{v.n.stop(t+.03)}catch(e){}}
 // MIDI voices: oscillator or pitched sample, lowpass filter, one ADSR
 const hz=v=>40*450**(v/100);
@@ -463,7 +458,12 @@ function note(m,num,when,dur,vel=1){const c=ctx(),t=when||c.currentTime;let n,p=
  if(m.dest=='cut')lanes.push({param:f.detune,scale:m.amt/4*1200,env:adsr});
  if(m.dest=='pitch'&&n.detune)lanes.push({param:n.detune,scale:m.amt*100,env:adsr});
  for(const l of lanes){const{a,d,s}=l.env;l.param.setValueAtTime(0,t);l.param.linearRampToValueAtTime(l.scale,t+a);l.param.linearRampToValueAtTime(l.scale*s,t+a+d)}
- const v={n,g,f,t,s:m,num,env:lanes,rel:Math.max(.008,m.r_/1000)};voices.push(v);n.onended=()=>voices=voices.filter(o=>o!=v);n.start(t);if(dur)releaseNote(v,t+dur);return v}
+ const v={n,g,f,t,s:m,num,env:lanes,rel:Math.max(.008,m.r_/1000)};voices.push(v);let lfo;
+ if(m.lfoDepth>0){const k=m.lfoDepth/100,w=m.lfoDest||'cut',amt=c.createGain();lfo=c.createOscillator();lfo.type=m.lfoWave||'sine';lfo.frequency.value=m.lfoHz||5;lfo.connect(amt);
+  if(w=='vol'){const tr=c.createGain();g.disconnect();g.connect(tr).connect(keyOnly?kin(m):chan(m).in);tr.gain.value=1-k/2;amt.gain.value=k/2;amt.connect(tr.gain)}
+  else{amt.gain.value=k*(w=='cut'?2400:200);amt.connect(w=='cut'?f.detune:n.detune)}
+  lfo.start(t)}
+ n.onended=()=>{lfo?.stop();voices=voices.filter(o=>o!=v)};n.start(t);if(dur)releaseNote(v,t+dur);return v}
 function releaseNote(v,t){if(v.end!=null&&v.end<=t)return;v.end=t;if(t<=v.t){try{v.n.stop(t)}catch(e){}v.g.disconnect();voices=voices.filter(o=>o!=v);return}
  for(const l of v.env){l.param.cancelScheduledValues(t);l.param.linearRampToValueAtTime(l.scale*envAt(l.env,t-v.t),t);l.param.linearRampToValueAtTime(0,t+v.rel)}
  try{v.n.stop(t+v.rel+.02)}catch(e){}}
@@ -1428,8 +1428,11 @@ document.addEventListener('input',e=>{const k=e.target.dataset.tr;if(!k||!kb)ret
 // Grid button shows snap and quantize
 document.addEventListener('click',e=>{if(e.target.closest('[data-gridm]'))document.body.classList.toggle('gridopen')});
 // time regions and the floating Sync button
-const syncBtn=document.createElement('button');syncBtn.id='syncb';syncBtn.textContent='Sync';$('#wrap').append(syncBtn);
-const syncShow=()=>syncBtn.hidden=!(S.length&&!kb&&reg()?.timed);
+const syncBtn=document.createElement('button');syncBtn.id='syncb';syncBtn.textContent='Sync';const beatBtn=document.createElement('button'),tools=document.createElement('div');beatBtn.id='beatb';tools.id='wtools';tools.append(beatBtn,syncBtn);$('#wrap').append(tools);
+tools.onpointerdown=e=>e.stopPropagation();
+beatBtn.onclick=async()=>{const s=smp(),r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Length in beats'});const q=el(box,'input',{type:'number',min:1,max:64,inputMode:'numeric',value:r.beats});
+ el(box,'button',{textContent:'Done',onclick:()=>close(q.value)})});if(v){r.beats=Math.max(1,Math.min(64,Math.round(v)||4));s.regions.forEach(live);ui()}};
+const syncShow=()=>{tools.hidden=!(S.length&&!kb&&reg()?.timed);if(!tools.hidden)beatBtn.textContent='# '+reg().beats+' beats'};
 const uiBase=ui;ui=(...a)=>{const r=uiBase(...a);syncShow();return r};
 document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;live(r);ui();
  if(r.timed){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}});
@@ -1460,6 +1463,5 @@ addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p|
   if(opened&&u.type=='pointerup'&&at(u)?.closest('#list')){cur=S.indexOf(s);R=s.regions.indexOf(r);toMidi();drawList()}};
  addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
 
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 </script>
 </body></html>
