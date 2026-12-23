@@ -332,6 +332,10 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){body[data-sub=region] #rctl .groups>*{display:flex!important;flex:1 1 100%}}
 .pb{display:flex;flex-direction:column;flex:1 1 100%;min-width:0;max-width:100%;align-items:stretch;gap:3px}.pb select,.pb input,.pb button{box-sizing:border-box;width:100%;min-width:0;max-width:100%;white-space:normal}
 #bpmtag{position:absolute;top:18px;z-index:2;pointer-events:none;background:#000c;color:#ff0;padding:1px 4px;white-space:nowrap}#bpmtag[hidden],#beatb[hidden]{display:none}
+.shape{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:4px 6px!important}.shape::before,.shape::after{content:none!important}.shape svg{width:28px!important;height:18px!important;display:block}.shape path{fill:none!important;stroke:currentColor!important}.shape.on{background:#ff0!important;color:#000!important}
+@media(min-width:901px){.hd .brk{display:none!important}}
+#list{user-select:none;-webkit-user-select:none}
+[data-pad].blink{opacity:.25}
 </style></head><body>
 <script>
 (()=>{
@@ -557,7 +561,7 @@ function ui(){
  if(kb){$('#synth').innerHTML=synthUI();drawEnv()}else $('#synth').innerHTML='';
  if(!S.length)$('#sctl').innerHTML=$('#rctl').innerHTML='';
  if(S.length&&!kb){const s=smp(),r=reg(),est=r.beats*60/(r.b-r.a),lk=r.timed&&r.sync!='off'?' disabled title="Set by region sync"':'';
-  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}${lk?'<small>Locked: a region’s Sync is setting speed and pitch. Set Sync to None to edit.</small>':''}`)
+  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}<small>${lk?'Remove time based regions to change entire sample speed.':'Warning: matching pitch to speed can put the song between musical keys.'}</small>`)
   +grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
   +grp('Sample EQ',knob('vol',s,'s')+eqUI('s',s))+'</div>';
   $('#rctl').innerHTML='<div class="groups">'+grp('Region ('+(keys[r.k]?esc(keys[r.k].label):R+1)+')',['vol','pan','semi','fine','shift'].map(k=>knob(k,r)).join('')+'Stretch'+opt('alg',r.alg||'melodic',[['melodic','Melodic'],['drums','Drums']]))+grp('Region EQ',eqUI('r',r))
@@ -624,12 +628,13 @@ $('#list').onpointerdown=e=>{clearTimeout(tapWait);if(e.target.id=='cur'||(e.tar
 function draw(){const c=$('#wave');if(!c.clientWidth)return;const s=smp(),x=c.getContext('2d'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,d=s.buf.getChannelData(s.chan=='right'&&s.buf.numberOfChannels>1?1:0),[v0,v1]=s.v,X=a=>(a-v0)/(v1-v0)*W,dur=s.buf.duration;
  $('#thumb').style.cssText=`left:${v0/dur*100}%;width:${(v1-v0)/dur*100}%`;
  x.fillStyle='#a8a8a8';const sr=s.buf.sampleRate,q=(v1-v0)*sr/W,o=v0*sr;for(let i=0;i<W;i++){let m=0;for(let j=Math.floor(o+i*q);j<o+(i+1)*q;j+=Math.max(1,q/100|0))m=Math.max(m,Math.abs(d[j]||0));x.fillRect(i,H/2-m*H/2,1,m*H||1)}
- s.regions.map((r,i)=>[r,i]).sort((p,q)=>(p[1]==R)-(q[1]==R)).forEach(([r,i])=>{const a=X(r.a),b=X(r.b),on=i==R;x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
+ const L=lanes(s);let moving=false;s.regions.map((r,i)=>[r,i]).sort((p,q)=>(p[1]==R)-(q[1]==R)).forEach(([r,i])=>{const a=X(r.a),b=X(r.b),on=i==R,[l,n]=L.get(r),open=r===openReg&&on,ty=open?0:l/n,th=open?1:1/n,p=r.box||(r.box={y:ty,h:th});p.y+=(ty-p.y)*.25;p.h+=(th-p.h)*.25;if(Math.abs(ty-p.y)+Math.abs(th-p.h)>.004)moving=true;else{p.y=ty;p.h=th}
+  x.save();x.translate(0,p.y*c.height);const H=c.height*p.h;if(n>1){x.fillStyle='#000';x.globalAlpha=open?.8:1;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle='#a8a8a8';for(let px=Math.max(0,a|0);px<Math.min(W,b);px++){let m=Math.abs(d[Math.floor(o+px*q)]||0);x.fillRect(px,H/2-m*H/2,1,m*H||1)}x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.08;x.fillRect(a,0,b-a,H);x.globalAlpha=1}x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
   x.fillStyle=on?ACC():'#fff';for(const[from,to]of[[a,A],[b,Z]])if(Math.abs(to-from)>1)for(let p=0,n=Math.abs(to-from)/4;p<n;p++)x.fillRect(from+(to-from)*p/n,Math.round((H-4-(H-20)*p/n)/4)*4,4,4);
   if(on&&b-a>=56){x.fillRect(a,H/2-14,7,28);x.fillRect(b-7,H/2-14,7,28)}
   x.fillStyle='#000';if(on&&b-a>=56)for(let k=0;k<4;k++){x.fillRect(A+1+k*3,11-k*3,3,3+k*3);x.fillRect(Z-13+k*3,2+k*3,3,12-k*3)}
   x.fillText(keys[r.k]?.label??i+1,Math.max(A,0)+17,12);x.fillStyle=on?ACC():'#fff';
-  if(on&&r.timed)for(let n=1;n<r.beats;n++)x.fillRect(a+(b-a)*n/r.beats,16,1,H-16)})}
+  if(on&&r.timed)for(let n=1;n<r.beats;n++)x.fillRect(a+(b-a)*n/r.beats,16,1,H-16);x.restore()});if(moving)requestAnimationFrame(draw)}
 function fadeHit(e){if(e.offsetY>=18)return;const s=smp(),[v0,v1]=s.v,X=a=>(a-v0)/(v1-v0)*wave.clientWidth,x=e.offsetX;
  for(const i of[R]){const r=s.regions[i],[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);if(X(r.b)-X(r.a)<56)continue;if(x>=A-2&&x<=A+14)return{i,side:'fi'};if(x>=Z-14&&x<=Z+2)return{i,side:'fo'}}}
 let drag;const wave=$('#wave'),time=e=>{const b=wave.getBoundingClientRect(),[v0,v1]=smp().v;return v0+Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))*(v1-v0)};
@@ -1250,8 +1255,8 @@ for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,unlo
 // two-finger pinch: waveform, playlist, piano roll
 var PR=1;let notesBefore=null;
 addEventListener('pointerdown',e=>{if(e.isPrimary&&rc&&e.target.closest?.('#grid'))notesBefore=rc.notes.map(n=>({...n}))},true);
-document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;
- const sel=['#wrap','#tlw','#scroll'].find(q=>[...e.touches].every(t=>t.target.closest?.(q)));if(!sel)return;
+function pinch(e){if(e.touches.length!==2||e.pinched)return;e.pinched=true;
+ const sel=['#wrap','#tlw','#scroll'].find(q=>[...e.touches].every(t=>t.target.closest?.(q)||document.elementFromPoint(t.clientX,t.clientY)?.closest(q)));if(!sel)return;
  const gap=t=>Math.max(20,Math.abs(t[0].clientX-t[1].clientX)),mid=t=>(t[0].clientX+t[1].clientX)/2;
  const d0=gap(e.touches),m=mid(e.touches);
  // cancel whatever the first finger had started
@@ -1262,12 +1267,15 @@ document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;
   const [a,b]=smp().v,w=$('#wave').getBoundingClientRect(),r=reg(),anchor=r?(r.a+r.b)/2:a+(m-w.left)/w.width*(b-a);
   move=t=>{const span=(b-a)*d0/gap(t);view(r?anchor-span/2-(mid(t)-m)/w.width*span:anchor-(mid(t)-w.left)/w.width*span,span)}}
  else if(sel==='#tlw'){const z=BW;move=t=>zoomList(z*gap(t)/d0/BW,$('#cur')?.getBoundingClientRect().left||mid(t))}
- else{if(notesBefore&&rc){rc.notes=notesBefore;drawRoll()}if(rc&&selKeep){sel=new Set(selKeep.map(i=>rc.notes[i]).filter(Boolean));drawRoll()}const z=PR;
+ else{if(notesBefore&&rc){rc.notes=notesBefore;drawRoll()}keepSel();const z=PR;
   move=t=>{const sc=$('#scroll'),x=mid(t)-sc.getBoundingClientRect().left-64,at=(sc.scrollLeft+x)/SW;PR=Math.max(.3,Math.min(5,z*gap(t)/d0));drawRoll();$('#scroll').scrollLeft=at*SW-x}}
  const targets=new Set([...e.touches].map(t=>t.target));
  const onMove=ev=>{ev.preventDefault();if(ev.touches.length===2)move(ev.touches)};
  const end=()=>targets.forEach(n=>{n.removeEventListener('touchmove',onMove);n.removeEventListener('touchend',end);n.removeEventListener('touchcancel',end)});
- targets.forEach(n=>{n.addEventListener('touchmove',onMove,{passive:false});n.addEventListener('touchend',end);n.addEventListener('touchcancel',end)})},{passive:true});
+ targets.forEach(n=>{n.addEventListener('touchmove',onMove,{passive:false});n.addEventListener('touchend',end);n.addEventListener('touchcancel',end)})}
+document.addEventListener('touchstart',pinch,{passive:true});
+// a finger on a clip redraws it, so also listen on the touched element itself
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')e.target.addEventListener('touchstart',pinch,{once:true,passive:true})},true);
 // touch: each finger is its own note, and moving a pad needs a deliberate hold first
 function onLift(e,done){const el=e.target,types=['pointerup','pointercancel'];let over=false;
  const end=u=>{if(over||u.pointerId!==e.pointerId)return;over=true;types.forEach(t=>{el.removeEventListener(t,end);removeEventListener(t,end,true)});done(u)};
@@ -1442,9 +1450,9 @@ document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;
 syncBtn.onpointerdown=e=>e.stopPropagation();
 syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Timing'});
  const pick=(list,on)=>{const q=el(box,'select',{});for(const[k,n]of list)el(q,'option',{value:k,textContent:n,selected:on==k});return q};
- const t=pick([['','Regular'],['1','Beat matched']],r.timed?'1':''),h=el(box,'p',{textContent:'Sync to tempo'}),y=pick([['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']],r.sync||'off');
- (t.onchange=()=>h.hidden=y.hidden=!t.value)();el(box,'button',{textContent:'Done',onclick:()=>close({t:!!t.value,y:y.value})})});
- if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
+ const t=pick([['','None'],['1','Beat matched']],r.timed?'1':''),h=el(box,'p',{textContent:'Sync to tempo'}),y=pick([['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']],r.sync||'off');
+ const w=el(box,'p',{textContent:'Heads up: this changes pitch with tempo, so it may land between musical keys.'});(t.onchange=y.onchange=()=>{h.hidden=y.hidden=!t.value;w.hidden=!t.value||y.value!='repitch'})();el(box,'button',{textContent:'Done',onclick:()=>close({t:!!t.value,y:y.value})})});
+ if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;if(v.t&&!was){const sm=smp();sm.speed=1;sm.pitch=0;sm.regions.forEach(live)}live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
 // original tempo, shown in the region's top corner and updated as it is stretched
 const bpmTag=document.createElement('div');bpmTag.id='bpmtag';$('#wrap').append(bpmTag);
 (function tick(){const s=!kb&&smp(),r=s&&reg(),on=!!(r&&r.timed&&s.v&&r.b>s.v[0]&&r.a<s.v[1]);bpmTag.hidden=!on;
@@ -1474,6 +1482,25 @@ addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(!p|
  addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
 
 
-var selKeep;addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary&&rc&&e.target.closest('#scroll'))selKeep=[...sel].map(n=>rc.notes.indexOf(n))},true);
+var selKeep;function keepSel(){if(rc&&selKeep){sel=new Set(selKeep.map(i=>rc.notes[i]).filter(Boolean));drawRoll()}}
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary&&rc&&e.target.closest('#scroll'))selKeep=[...sel].map(n=>rc.notes.indexOf(n))},true);
+
+var openReg=null;
+function lanes(s){const m=new Map;let group=[],ends=[],max=-1;const close=()=>{for(const[r,l]of group)m.set(r,[l,ends.length]);group=[];ends=[]};
+ for(const r of[...s.regions].sort((a,b)=>a.a-b.a)){if(r.a>=max-.001)close();let l=ends.findIndex(e=>e<=r.a+.001);if(l<0)l=Math.min(ends.length,3);ends[l]=Math.max(ends[l]||0,r.b);group.push([r,l]);max=Math.max(max,r.b)}close();return m}
+// first tap on a stacked region opens it; tapping elsewhere restacks
+$('#wrap').addEventListener('pointerdown',e=>{if(e.target.id!='wave'||e.button)return;const s=smp(),t=time(e),b=e.target.getBoundingClientRect(),y=(e.clientY-b.top)/b.height,L=lanes(s),has=r=>t>=r.a&&t<=r.b;
+ if(openReg&&openReg===reg()&&has(openReg))return;
+ const hit=s.regions.find(r=>{const[l,n]=L.get(r);return n>1&&has(r)&&y>=l/n&&y<(l+1)/n});
+ openReg=hit||null;if(hit){R=s.regions.indexOf(hit);e.stopPropagation();ui()}draw()},true);
+// edit button jumps to the region controls
+const editBtn=document.createElement('button');editBtn.textContent='Edit';$('#wtools').append(editBtn);
+editBtn.onclick=()=>document.querySelector('[data-sub="region"]')?.click();
+// blink the active pad while editing its region
+let padDown=false,blink=false;
+addEventListener('pointerdown',e=>{if(e.target.closest('[data-pad]'))padDown=true},true);
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>padDown=false,true);
+setInterval(()=>{blink=!blink;const on=blink&&!padDown&&!kb&&S.length&&document.body.dataset.sub=='region';
+ document.querySelectorAll('[data-pad]').forEach(p=>p.classList.toggle('blink',!!on&&pad(+p.dataset.pad)?.r===reg()))},400);
 </script>
 </body></html>
