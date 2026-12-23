@@ -356,7 +356,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 })();
 </script>
 <div class="p hd"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
-<button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><span class="brk"></span><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
+<button data-a="ws" data-w="s" class="on">Sampler</button><button data-a="ws" data-w="p">Playlist</button><button data-a="ws" data-w="m">Mixer</button><span class="brk"></span><button data-a="play" aria-label="Play or pause" title="Play or pause (Space)" id="pp"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M2 1h1v1h2v1h1v1h1v1H6v1H5v1H3v1H2z"/></svg></button><button id="stopb" type="button" title="Stop and go to start" aria-label="Stop and go to start"><svg viewBox="0 0 8 8" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M1 1h6v6H1z"/></svg></button><button data-a="rec" aria-label="Record" title="Record" class="rb"><svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor"><path d="M3 1h2v1h1v1h1v2H6v1H5v1H3V6H2V5H1V3h1V2h1z"/></svg></button><button data-a="metro" title="Metronome" aria-label="Metronome"><svg viewBox="0 0 14 12" width="19" height="16" shape-rendering="crispEdges" fill="currentColor"><path class="mb" d="M4 7h6v2h1v3H3V9h1z"/><path class="ml" d="M6 5h2v2H6zM5 3h2v2H5zM3 1h3v2H3z"/><path class="mm" d="M6 1h2v6H6zM5 1h4v2H5z"/><path class="mr" d="M6 5h2v2H6zM7 3h2v2H7zM8 1h3v2H8z"/></svg></button><span class="brk"></span><label class="nw">Tempo<input id="bpm" type="number" value="90" min="40" max="240"></label><label class="nw">Swing %<input id="swing" type="number" value="0" min="0" max="100"></label><span id="kbmsg"></span></div>
 <nav id="mobileNav" aria-label="Mobile workspace"><button type="button" data-mobile="wave" class="on">Edit</button><button type="button" data-mobile="samples">Sample Browser</button></nav>
 <div id="layout"><div id="views"><div id="samp"><div id="main"><div class="p" id="tabs"></div><canvas id="mini"></canvas>
 <div id="editor" hidden><button data-fold="wavep">▼ Waveform</button><div class="p" id="wavep"><div id="wrap"><canvas id="wave"></canvas><div id="heads"></div></div><div id="grip" aria-label="Resize waveform"></div><button class="pc" data-a="zin">Zoom in</button><button class="pc" data-a="zout">Zoom out</button><button data-a="zreg">Zoom to region</button><button class="pc" data-a="zall">Show all</button><button data-a="add">New region</button><button data-a="del">Delete region</button><div class="sb"><button data-a="left" aria-label="Scroll left">&lt;</button><div id="track"><div id="thumb"></div></div><button data-a="right" aria-label="Scroll right">&gt;</button></div></div><div id="subtabs"><button type="button" data-sub="wave">Wave</button><button type="button" data-sub="sample">Sample</button><button type="button" data-sub="region">Region</button></div><button data-fold="rctl">▼ Region settings</button><div class="p" id="rctl"></div><button data-fold="sctl">▼ Sample settings</button><div class="p" id="sctl"></div></div><div id="synth" class="p" hidden></div></div><aside><div id="sgrip" aria-label="Resize sample browser"></div><button id="stog" aria-label="Collapse sample browser">◄</button><div class="p"><button data-a="folder">Choose sample folder</button><button data-a="reconnect" id="recon" hidden></button><input type="file" id="dir" webkitdirectory multiple hidden><input id="find" placeholder="Search sounds" style="width:220px"><div id="files"></div></div>
@@ -1006,7 +1006,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.ctrlKey||e.met
 async function newProject(){if(tracks().length&&!await ask('Start a new project? Unsaved changes will be lost.','New project'))return;
  endRec();stop();S=[];M=[];keys=KEYS.map((label,i)=>({label,code:CODES[i]}));cur=R=page=head=start=0;loop=kb=binding=rollS=spot=last=null;csel=new Set;cclip=[];clip=[];sel.clear();held={};nextGroup=1;
  resetBuses();mixSync();$('#bpm').value=90;$('#swing').value=0;setName('');say('');fileSig=null;hist=[];redo=[];base=null;show('s')}
-const headMenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[[(keepPos?'■':'□')+' Resume where stopped',()=>{keepPos=!keepPos;try{localStorage.setItem('chp-resume2',keepPos?'1':'0')}catch(e){}}],['Go to start',()=>{const on=song;endRec();stop();head=start=loop?loop[0]*16:0;if(on)play();ui()}]])};
+const headMenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[[(keepPos?'■':'□')+' Resume where stopped',()=>{keepPos=!keepPos;try{localStorage.setItem('chp-resume2',keepPos?'1':'0')}catch(e){}}],[(follow?'■':'□')+' Follow playhead',()=>{follow=!follow;try{localStorage.setItem('chp-follow',follow?'1':'0')}catch(e){}}],['Go to start',()=>{const on=song;endRec();stop();head=start=loop?loop[0]*16:0;if(on)play();ui()}]])};
 $('#rr').oncontextmenu=headMenu;
 // ---- mixer: a channel per sample and MIDI sound, 4 buses, master
 const mkCh=name=>({name,vol:100,pan:0,eq:flat(),fx:{}});
@@ -1225,7 +1225,7 @@ addEventListener('keydown',e=>{if(!['Delete','Backspace'].includes(e.key)||typin
  if(rollS){if(!sel.size)return say('Click a note first, then press Delete.');rc.notes=rc.notes.filter(n=>!sel.has(n));sel.clear();drawRoll()}
  else{if(!every().length)return say('Click a clip first, then press Delete.');tracks().forEach(t=>t.clips=t.clips.filter(c=>!csel.has(c)));csel.clear();drawList()}});
 // ---- hint bar: what you can do with whatever is under the mouse
-const HINTS=[['#cur,#head,#rh','Drag to move the playhead. Right-click for start options.'],
+const HINTS=[['#cur,#head,#rh','Drag to move the playhead. Tap or click it for options.'],
  ['#ruler em','Click the yellow bar to turn the loop off. Drag a flag to resize it, or the middle to move it.'],
  ['#ruler','Click a bar number to move the playhead. Drag to make a loop.'],
  ['.cl','Double-click to edit. Drag to move, drag an end to resize. Shift or Ctrl-click selects more. Delete removes it.'],
@@ -1520,5 +1520,24 @@ function stick(v,me){const s=smp(),tol=(s.v[1]-s.v[0])*10/$('#wave').clientWidth
 // a pinch puts the selection back to what it was before the first finger landed
 let regKeep;addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary&&!kb&&S.length&&e.target.closest('#wrap'))regKeep={t:smp(),R,open:openReg,at:smp().regions.map(r=>[r,r.a,r.b])}},true);
 function keepRegion(){const k=regKeep;if(!k||k.t!==smp())return;for(const[r,a,b]of k.at){r.a=a;r.b=b}R=k.R;openReg=k.open;ui();draw()}
+
+var follow=false;try{follow=localStorage.getItem('chp-follow')=='1'}catch(e){}
+// playhead: a quick tap opens its options, a drag moves it, a hold does nothing
+let headTouch=false;
+addEventListener('pointerdown',e=>{headTouch=e.pointerType==='touch';if(e.button)return;const t=e.target;
+ const roll=t.matches('#head,#rh')||(!headTouch&&t.id=='grid'&&onLine(e,$('#head'))),list=t.id=='cur'||(t.matches('.tr:not(#ruler)')&&onLine(e,$('#cur')));
+ if(!roll&&!list)return;e.stopImmediatePropagation();e.preventDefault();
+ const x=e.clientX,y=e.clientY,t0=e.timeStamp,left=$(roll?'#rr':'#ruler').getBoundingClientRect().left;let drag=false,on=false;
+ const move=m=>{if(m.pointerId!==e.pointerId)return;if(!drag){if(Math.hypot(m.clientX-x,m.clientY-y)<7)return;drag=true;on=!!song;endRec();stop()}
+  head=start=roll?rc.at*16+Math.max(0,Math.min(rc.bars*16-1,Math.floor((m.clientX-left)/SW))):Math.max(0,Math.min(1023,Math.round((m.clientX-left)/BW*4)*4))};
+ const end=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move,true);removeEventListener('pointerup',end,true);removeEventListener('pointercancel',end,true);
+  if(drag){if(!roll)spot={s:spot?.s||tracks()[0],at:head/16};if(on)play()}else if(u.type=='pointerup'&&u.timeStamp-t0<400)setTimeout(()=>headMenu({preventDefault(){},clientX:x,clientY:y}),30)};
+ addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
+addEventListener('contextmenu',e=>{if(headTouch&&e.target.matches?.('#cur,#head,#rh')){e.preventDefault();e.stopImmediatePropagation()}},true);
+(function followHead(){if(follow&&song&&!heldPtr.size)for(const[box,line,pad]of[['#tlw','#cur',null],['#scroll','#head',64]]){const b=$(box),l=$(line);if(!b?.clientWidth||!l)continue;
+  const q=b.getBoundingClientRect(),x=l.getBoundingClientRect().left-q.left,lead=pad??LW();if(x>q.width*.8||x<lead)b.scrollLeft+=x-lead-20}
+ requestAnimationFrame(followHead)})();
+
+$('#stopb').onclick=()=>{endRec();stop();head=start=loop?loop[0]*16:0;for(const q of['#tlw','#scroll']){const b=$(q);if(b)b.scrollLeft=head/16*(q=='#tlw'?BW:SW*16)}ui();drawList()};
 </script>
 </body></html>
