@@ -1459,7 +1459,7 @@ syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,e
 // original tempo, shown in the region's top corner and updated as it is stretched
 const bpmTag=document.createElement('div');bpmTag.id='bpmtag';$('#wrap').append(bpmTag);
 const heldPtr=new Set;let lastSel;addEventListener('pointerdown',e=>heldPtr.add(e.pointerId),true);for(const n of['pointerup','pointercancel'])addEventListener(n,e=>heldPtr.delete(e.pointerId),true);
-(function tick(){const cur_=!kb&&S.length?reg():null;if(cur_&&cur_!==lastSel&&!heldPtr.size&&$('#wave').clientWidth){lastSel=cur_;const n=(cur_.b-cur_.a)*1.16;view((cur_.a+cur_.b-n)/2,n)}const s=!kb&&smp(),r=s&&reg(),on=!!(r&&r.timed&&s.v&&r.b>s.v[0]&&r.a<s.v[1]);bpmTag.hidden=!on;
+(function tick(){const s=!kb&&smp(),r=s&&reg(),on=!!(r&&r.timed&&s.v&&r.b>s.v[0]&&r.a<s.v[1]);bpmTag.hidden=!on;
  if(on){const x=Math.max(0,Math.min(1,(r.b-s.v[0])/(s.v[1]-s.v[0])));bpmTag.textContent=(r.beats*60/(r.b-r.a)).toFixed(1)+' BPM';bpmTag.style.left=x*100+'%';bpmTag.style.transform=x<.3?'none':'translateX(-100%)'}
  requestAnimationFrame(tick)})();
 syncShow();
@@ -1527,10 +1527,12 @@ let headTouch=false;
 addEventListener('pointerdown',e=>{headTouch=e.pointerType==='touch';if(e.button)return;const t=e.target;
  const roll=t.matches('#head,#rh')||(!headTouch&&t.id=='grid'&&onLine(e,$('#head'))),list=t.id=='cur'||(t.matches('.tr:not(#ruler)')&&onLine(e,$('#cur')));
  if(!roll&&!list)return;e.stopImmediatePropagation();e.preventDefault();
- const x=e.clientX,y=e.clientY,t0=e.timeStamp,left=$(roll?'#rr':'#ruler').getBoundingClientRect().left;let drag=false,on=false;
- const move=m=>{if(m.pointerId!==e.pointerId)return;if(!drag){if(Math.hypot(m.clientX-x,m.clientY-y)<7)return;drag=true;on=!!song;endRec();stop()}
-  head=start=roll?rc.at*16+Math.max(0,Math.min(rc.bars*16-1,Math.floor((m.clientX-left)/SW))):Math.max(0,Math.min(1023,Math.round((m.clientX-left)/BW*4)*4))};
- const end=u=>{if(u.pointerId!==e.pointerId)return;removeEventListener('pointermove',move,true);removeEventListener('pointerup',end,true);removeEventListener('pointercancel',end,true);
+ const x=e.clientX,y=e.clientY,t0=e.timeStamp;let drag=false,on=false,px=x,auto=0;
+ const place=()=>{const left=$(roll?'#rr':'#ruler').getBoundingClientRect().left;head=start=roll?rc.at*16+Math.max(0,Math.min(rc.bars*16-1,Math.floor((px-left)/SW))):Math.max(0,Math.min(1023,Math.round((px-left)/BW*4)*4));const c=$('#cur');if(!roll&&c)c.style.left=LW()+head/16*BW+'px'};
+ // scroll along when dragged past either side or under the names
+ const scroll=()=>{const b=$(roll?'#scroll':'#tlw');if(!b)return;const q=b.getBoundingClientRect(),lo=q.left+(roll?64:LW())+12,hi=q.right-24,d=px<lo?px-lo:px>hi?px-hi:0;if(d){b.scrollLeft+=Math.max(-24,Math.min(24,d));place()}};
+ const move=m=>{if(m.pointerId!==e.pointerId)return;px=m.clientX;if(!drag){if(Math.hypot(m.clientX-x,m.clientY-y)<7)return;drag=true;on=!!song;endRec();stop();auto=setInterval(scroll,30)}place()};
+ const end=u=>{if(u.pointerId!==e.pointerId)return;clearInterval(auto);removeEventListener('pointermove',move,true);removeEventListener('pointerup',end,true);removeEventListener('pointercancel',end,true);
   if(drag){if(!roll)spot={s:spot?.s||tracks()[0],at:head/16};if(on)play()}else if(u.type=='pointerup'&&u.timeStamp-t0<400)setTimeout(()=>headMenu({preventDefault(){},clientX:x,clientY:y}),30)};
  addEventListener('pointermove',move,true);addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true)},true);
 addEventListener('contextmenu',e=>{if(headTouch&&e.target.matches?.('#cur,#head,#rh')){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -1539,5 +1541,11 @@ addEventListener('contextmenu',e=>{if(headTouch&&e.target.matches?.('#cur,#head,
  requestAnimationFrame(followHead)})();
 
 $('#stopb').onclick=()=>{endRec();stop();head=start=loop?loop[0]*16:0;for(const q of['#tlw','#scroll']){const b=$(q);if(b)b.scrollLeft=head/16*(q=='#tlw'?BW:SW*16)}ui();drawList()};
+
+// zoom to fit only when a region (or its pad) is actually tapped; otherwise each sample keeps its last view
+let fit=null;
+addEventListener('pointerdown',e=>{fit=e.isPrimary&&!e.button&&e.target.closest('#wave,[data-pad]')?{x:e.clientX,y:e.clientY,el:e.target,t:e.target.id=='wave'?time(e):null}:null},true);
+addEventListener('pointerup',e=>{const f=fit;fit=null;if(!f||Math.hypot(e.clientX-f.x,e.clientY-f.y)>6)return;
+ setTimeout(()=>{if(kb||!S.length||!$('#wave').clientWidth)return;const r=reg();if(!r||f.t!=null&&(f.t<r.a||f.t>r.b))return;const n=(r.b-r.a)*1.16;view((r.a+r.b-n)/2,n)},30)},true);
 </script>
 </body></html>
