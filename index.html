@@ -336,6 +336,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 @media(min-width:901px){.hd .brk{display:none!important}}
 #list{user-select:none;-webkit-user-select:none}
 [data-pad].blink{opacity:.25}
+#prog{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000c;color:#fff;touch-action:none}#prog progress{width:70%;margin-top:8px}#modal{z-index:70!important}
 </style></head><body>
 <script>
 (()=>{
@@ -629,7 +630,7 @@ function draw(){const c=$('#wave');if(!c.clientWidth)return;const s=smp(),x=c.ge
  $('#thumb').style.cssText=`left:${v0/dur*100}%;width:${(v1-v0)/dur*100}%`;
  x.fillStyle='#a8a8a8';const sr=s.buf.sampleRate,q=(v1-v0)*sr/W,o=v0*sr;for(let i=0;i<W;i++){let m=0;for(let j=Math.floor(o+i*q);j<o+(i+1)*q;j+=Math.max(1,q/100|0))m=Math.max(m,Math.abs(d[j]||0));x.fillRect(i,H/2-m*H/2,1,m*H||1)}
  const L=lanes(s);let moving=false;s.regions.map((r,i)=>[r,i]).sort((p,q)=>(p[1]==R)-(q[1]==R)).forEach(([r,i])=>{const a=X(r.a),b=X(r.b),on=i==R,[l,n]=L.get(r),open=r===openReg&&on,ty=open?0:l/n,th=open?1:1/n,p=r.box||(r.box={y:ty,h:th});p.y+=(ty-p.y)*.25;p.h+=(th-p.h)*.25;if(Math.abs(ty-p.y)+Math.abs(th-p.h)>.004)moving=true;else{p.y=ty;p.h=th}
-  x.save();x.translate(0,p.y*c.height);const H=c.height*p.h;if(n>1){x.fillStyle='#000';x.globalAlpha=open?.8:1;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle='#a8a8a8';for(let px=Math.max(0,a|0);px<Math.min(W,b);px++){let m=Math.abs(d[Math.floor(o+px*q)]||0);x.fillRect(px,H/2-m*H/2,1,m*H||1)}x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.08;x.fillRect(a,0,b-a,H);x.globalAlpha=1}x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
+  x.save();x.translate(0,p.y*c.height);const H=c.height*p.h;x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
   x.fillStyle=on?ACC():'#fff';for(const[from,to]of[[a,A],[b,Z]])if(Math.abs(to-from)>1)for(let p=0,n=Math.abs(to-from)/4;p<n;p++)x.fillRect(from+(to-from)*p/n,Math.round((H-4-(H-20)*p/n)/4)*4,4,4);
   if(on&&b-a>=56){x.fillRect(a,H/2-14,7,28);x.fillRect(b-7,H/2-14,7,28)}
   x.fillStyle='#000';if(on&&b-a>=56)for(let k=0;k<4;k++){x.fillRect(A+1+k*3,11-k*3,3,3+k*3);x.fillRect(Z-13+k*3,2+k*3,3,12-k*3)}
@@ -1185,16 +1186,18 @@ async function exportStems(perPad,full){if(exporting)return;endRec();stop();cons
   for(const{t,n,on,len}of notes){let d;if(t.midi)d=len*sd+t.r_/1000;else{const r=t.regions[n.r],x=render(t,r);d=r.mode=='hold'?len*sd:x.buf.duration/x.p}end=Math.max(end,on*sd+d+.1)}
   end=Math.min(600,end+(wet?5:.2));
   const files=[];let mix=null,mixLead=0;
-  for(const[i,stem]of stems.entries()){say('Exporting stem '+(i+1)+' of '+stems.length);
+  for(const[i,stem]of stems.entries()){const label=full?'Exporting song':'Exporting stem '+(i+1)+' of '+stems.length;prog(i/stems.length,label);
    const oc=new OfflineAudioContext(2,Math.ceil((end+lead)*sr),sr);if(duck==2)await oc.audioWorklet.addModule(duckURL);
+   for(let k=1;k<10;k++)try{oc.suspend((end+lead)*k/10).then(()=>{prog((i+k/10)/stems.length,label);oc.resume()}).catch(()=>{})}catch(e){}
    const buf=await renderStem(oc,notes,stem,lead);
    if(full){if(!mix){mix=buf;mixLead=lead}else for(let h=0;h<2;h++){const to=mix.getChannelData(h),fr=buf.getChannelData(h);for(let q=0;q<to.length;q++)to[q]+=fr[q]}}
    else files.push([String(i+1).padStart(2,'0')+' '+stem.name.replace(/\.\w+$/,'').replace(/[\\/:*?"<>|]/g,'')+'.wav',wav32(buf,Math.round(lead*sr))])}
+  prog(1,'Writing file…');await new Promise(ok=>setTimeout(ok,50));
   if(full){const out=wav32(mix,Math.round(mixLead*sr)),name=(pname||'project').replace(/[^\p{L}\p{N} ._-]/gu,'')+' mix.wav',d=await dl;if(d)await d.save({filename:name,data:out});else Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([out],{type:'audio/wav'})),download:name}).click();return say('Exported the full song')}
   const filename=((pname||'project').replace(/[^\p{L}\p{N} ._-]/gu,'')||'project')+(stemFx?' stems.zip':' dry stems.zip'),data=zip(files),d=await dl;
   if(d)await d.save({filename,data});else Object.assign(document.createElement('a'),{href:URL.createObjectURL(data),download:filename}).click();
   say('Exported '+stems.length+' stems')}
- catch(e){console.error(e);if(e.code!='declined')tell('Could not export the stems.')}finally{exporting=false}}
+ catch(e){console.error(e);if(e.code!='declined')tell('Could not export the stems.')}finally{exporting=false;prog()}}
 const stemDialog=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Export stems\n\nRenders the whole playlist from bar 1 into a .zip of WAV files.'});
  const fxb=el(box,'button',{onclick:()=>{stemFx=!stemFx;show_()}}),show_=()=>{fxb.textContent=stemFx?'■ With effects':'□ No effects';fxb.setAttribute('aria-pressed',stemFx)};show_();
  const row=el(box,'div',{className:'row'});el(row,'button',{textContent:'Cancel',onclick:()=>close()});for(const[text,perPad]of[['Per sample',false],['Per pad',true]])el(row,'button',{textContent:text,onclick:()=>{close();exportStems(perPad)}})});
@@ -1502,5 +1505,12 @@ addEventListener('pointerdown',e=>{if(e.target.closest('[data-pad]'))padDown=tru
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>padDown=false,true);
 setInterval(()=>{blink=!blink;const on=blink&&!padDown&&!kb&&S.length&&document.body.dataset.sub=='region';
  document.querySelectorAll('[data-pad]').forEach(p=>p.classList.toggle('blink',!!on&&pad(+p.dataset.pad)?.r===reg()))},400);
+
+// no shortcuts or gestures while the bar is up (a name prompt still works)
+for(const n of['keydown','keyup','touchstart','wheel','drop'])addEventListener(n,e=>{if(document.querySelector('#prog')&&!e.target.closest?.('#modal')){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false});
+function prog(v,text){let el=document.querySelector('#prog');if(text==null)return el?.remove();
+ if(!el){el=document.body.appendChild(document.createElement('div'));el.id='prog';el.innerHTML='<span></span><progress max="1"></progress>'}
+ el.firstChild.textContent=text;const p=el.lastChild;v==null?p.removeAttribute('value'):p.value=v}
+const saveBase=saveProject;saveProject=async(...a)=>{prog(null,'Saving…');await new Promise(ok=>setTimeout(ok,50));try{return await saveBase(...a)}finally{prog()}};
 </script>
 </body></html>
