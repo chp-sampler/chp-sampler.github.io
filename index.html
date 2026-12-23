@@ -331,6 +331,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 .trim{width:100%}.trim svg{width:100%;height:60px;display:block}.trim label{display:flex;gap:6px}.trim input{flex:1}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){body[data-sub=region] #rctl .groups>*{display:flex!important;flex:1 1 100%}}
 .pb{display:flex;flex-direction:column;flex:1 1 100%;min-width:0;max-width:100%;align-items:stretch;gap:3px}.pb select,.pb input,.pb button{box-sizing:border-box;width:100%;min-width:0;max-width:100%;white-space:normal}
+#bpmtag{position:absolute;top:18px;z-index:2;pointer-events:none;background:#000c;color:#ff0;padding:1px 4px;white-space:nowrap}#bpmtag[hidden],#beatb[hidden]{display:none}
 </style></head><body>
 <script>
 (()=>{
@@ -560,7 +561,7 @@ function ui(){
   +grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
   +grp('Sample EQ',knob('vol',s,'s')+eqUI('s',s))+'</div>';
   $('#rctl').innerHTML='<div class="groups">'+grp('Region ('+(keys[r.k]?esc(keys[r.k].label):R+1)+')',['vol','pan','semi','fine','shift'].map(k=>knob(k,r)).join('')+'Stretch'+opt('alg',r.alg||'melodic',[['melodic','Melodic'],['drums','Drums']]))+grp('Region EQ',eqUI('r',r))
-  +grp('Pad behavior',`<label class="pb">When played<select data-f="mode">${[['cut','Cut off others in its group'],['oneshot','Play to the end'],['hold','Play only while held']].map(([v,n])=>`<option value="${v}"${r.mode==v?' selected':''}>${n}</option>`).join('')}</select></label>${r.mode=='cut'?`<label class="pb">Cut-off group number${num('group',r.group??s.group)}</label>`:''}<div class="pb"><button data-a="allmode">Use “When played” on all regions</button></div><label class="pb">Mixer channel${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}</label><label class="pb">Timing<select data-rt><option value="">Normal</option><option value="1"${r.timed?' selected':''}>Beat matched</option></select></label>${r.timed?`<label class="pb">Length in beats${num('beats',r.beats)}</label><div class="pb">Original tempo: about ${est.toFixed(2)} BPM</div><div class="pb"><button data-a="split">Put each beat on its own pad</button></div>`:''}`)
+  +grp('Pad behavior',`<label class="pb">When played<select data-f="mode">${[['cut','Cut off others in its group'],['oneshot','Play to the end'],['hold','Play only while held']].map(([v,n])=>`<option value="${v}"${r.mode==v?' selected':''}>${n}</option>`).join('')}</select></label>${r.mode=='cut'?`<label class="pb">Cut-off group number${num('group',r.group??s.group)}</label>`:''}<div class="pb"><button data-a="allmode">Use “When played” on all regions</button></div><label class="pb">Mixer channel${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}</label>`)
   +grp('Edit','<button data-a="add">New region</button><button data-a="del">Delete region</button><button data-a="tomidi">Play as instrument</button>')+'</div>';
   draw()}
  $('#pads').innerHTML='<div class="pages">'+['A','B','C'].map((n,i)=>`<button data-pg="${i}" class="${i==page?'on':''}">Page ${n}: ${esc(keys[i*16].label)}…${esc(keys[i*16+15].label)}</button>`).join('')+`<button data-pg="3" class="${page==3?'on':''}">Instruments</button></div>`+(page==3
@@ -943,8 +944,8 @@ $('#grid').onpointerdown=e=>{if(!e.button&&e.pointerType!=='touch'&&!e.target.ma
  if(e.target.dataset.key)return fire(s,+e.target.dataset.key,0,.3);if(rec||e.target.classList.contains('k'))return;
  if(e.button==2){if(n&&!sel.has(n))sel=new Set([n]);drawRoll();return menu(x,y,n?[['Copy',copyNotes],['Delete',()=>{rc.notes=rc.notes.filter(m=>!sel.has(m));sel.clear();drawRoll()}]]:[['Paste here',()=>pasteNotes(st?Math.floor(p/st)*st:p,r)]])}
  const done=()=>onpointermove=onpointerup=null;
- if(!n){const base=e.shiftKey||e.ctrlKey||e.metaKey?[...sel]:[];sel=new Set(base);drawRoll();let box;
-  onpointermove=m=>{if(!box&&Math.hypot(m.clientX-x,m.clientY-y)<5)return;box??=document.body.appendChild(Object.assign(document.createElement('div'),{id:'box'}));const l=Math.min(x,m.clientX),R_=Math.max(x,m.clientX),t=Math.min(y,m.clientY),bt=Math.max(y,m.clientY);box.style.cssText=`left:${l}px;top:${t}px;width:${R_-l}px;height:${bt-t}px`;sel=new Set(base);g.querySelectorAll('.n').forEach(el=>{const q=el.getBoundingClientRect(),o=rc.notes[el.dataset.n];if(q.left<R_&&q.right>l&&q.top<bt&&q.bottom>t)sel.add(o);el.classList.toggle('sel',sel.has(o))})};
+ if(!n){const base=e.shiftKey||e.ctrlKey||e.metaKey?[...sel]:[];if(e.pointerType!=='touch'){sel=new Set(base);drawRoll()}let box;
+  onpointermove=m=>{if(e.pointerType==='touch')return;if(!box&&Math.hypot(m.clientX-x,m.clientY-y)<5)return;box??=document.body.appendChild(Object.assign(document.createElement('div'),{id:'box'}));const l=Math.min(x,m.clientX),R_=Math.max(x,m.clientX),t=Math.min(y,m.clientY),bt=Math.max(y,m.clientY);box.style.cssText=`left:${l}px;top:${t}px;width:${R_-l}px;height:${bt-t}px`;sel=new Set(base);g.querySelectorAll('.n').forEach(el=>{const q=el.getBoundingClientRect(),o=rc.notes[el.dataset.n];if(q.left<R_&&q.right>l&&q.top<bt&&q.bottom>t)sel.add(o);el.classList.toggle('sel',sel.has(o))})};
   const t0=e.timeStamp,touch=e.pointerType==='touch';
   onpointerup=m=>{done();if(box)return box.remove();if(!m||m.pointerId===-1||velMode||base.length)return;if(touch&&(hadMenu||m.timeStamp-t0>350||Math.hypot(m.clientX-x,m.clientY-y)>8))return;const nn={r,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?r<LO||r>HI:!s.regions[r])||p<0||p>=rc.bars*16)return;rc.notes.push(nn);sel=new Set([nn]);fire(s,r,0,.2);drawRoll()};return}
  if(n&&(e.shiftKey||e.ctrlKey||e.metaKey)){sel.has(n)?sel.delete(n):sel.add(n);return drawRoll()}
@@ -1431,15 +1432,24 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-gridm]'))docume
 const syncBtn=document.createElement('button');syncBtn.id='syncb';syncBtn.textContent='Sync';const beatBtn=document.createElement('button'),tools=document.createElement('div');beatBtn.id='beatb';tools.id='wtools';tools.append(beatBtn,syncBtn);$('#wrap').append(tools);
 tools.onpointerdown=e=>e.stopPropagation();
 beatBtn.onclick=async()=>{const s=smp(),r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Length in beats'});const q=el(box,'input',{type:'number',min:1,max:64,inputMode:'numeric',value:r.beats});
- el(box,'button',{textContent:'Done',onclick:()=>close(q.value)})});if(v){r.beats=Math.max(1,Math.min(64,Math.round(v)||4));s.regions.forEach(live);ui()}};
-const syncShow=()=>{tools.hidden=!(S.length&&!kb&&reg()?.timed);if(!tools.hidden)beatBtn.textContent='# '+reg().beats+' beats'};
+ el(box,'button',{textContent:'Done',onclick:()=>close([q.value])});el(box,'button',{textContent:'Split beats to empty pads',onclick:()=>close([q.value,1])})});
+ if(!v)return;r.beats=Math.max(1,Math.min(64,Math.round(v[0])||4));s.regions.forEach(live);ui();
+ if(v[1]){const b=document.body.appendChild(document.createElement('button'));b.dataset.a='split';b.click();b.remove()}};
+const syncShow=()=>{tools.hidden=!(S.length&&!kb&&reg());beatBtn.hidden=tools.hidden||!reg().timed;if(!beatBtn.hidden)beatBtn.textContent=reg().beats+' beats'};
 const uiBase=ui;ui=(...a)=>{const r=uiBase(...a);syncShow();return r};
 document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;live(r);ui();
  if(r.timed){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}});
 syncBtn.onpointerdown=e=>e.stopPropagation();
-syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Sync to tempo'});const q=el(box,'select',{});
- for(const[k,n]of[['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']])el(q,'option',{value:k,textContent:n,selected:r.sync==k});
- el(box,'button',{textContent:'Done',onclick:()=>close(q.value)})});if(v){r.sync=v;live(r);ui()}};
+syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Timing'});
+ const pick=(list,on)=>{const q=el(box,'select',{});for(const[k,n]of list)el(q,'option',{value:k,textContent:n,selected:on==k});return q};
+ const t=pick([['','Regular'],['1','Beat matched']],r.timed?'1':''),h=el(box,'p',{textContent:'Sync to tempo'}),y=pick([['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']],r.sync||'off');
+ (t.onchange=()=>h.hidden=y.hidden=!t.value)();el(box,'button',{textContent:'Done',onclick:()=>close({t:!!t.value,y:y.value})})});
+ if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
+// original tempo, shown in the region's top corner and updated as it is stretched
+const bpmTag=document.createElement('div');bpmTag.id='bpmtag';$('#wrap').append(bpmTag);
+(function tick(){const s=!kb&&smp(),r=s&&reg(),on=!!(r&&r.timed&&s.v&&r.b>s.v[0]&&r.a<s.v[1]);bpmTag.hidden=!on;
+ if(on){const x=Math.max(0,Math.min(1,(r.b-s.v[0])/(s.v[1]-s.v[0])));bpmTag.textContent=(r.beats*60/(r.b-r.a)).toFixed(1)+' BPM';bpmTag.style.left=x*100+'%';bpmTag.style.transform=x<.3?'none':'translateX(-100%)'}
+ requestAnimationFrame(tick)})();
 syncShow();
 // press, hold, then drag draws a selection box in the piano roll and playlist
 addEventListener('pointerdown',e=>{const area=e.target.closest('#grid,#list .tr:not(#ruler)');if(!area||e.button)return;
