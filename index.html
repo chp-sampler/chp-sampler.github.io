@@ -343,6 +343,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 .hd h1 img{height:36px;display:block}
 @media(max-width:900px){.hd h1{display:none}}
 @media(pointer:coarse){#kbmsg{display:none!important}}
+.fxrow{display:flex;gap:6px;flex-wrap:wrap;flex:1 0 100%}#capbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:55;display:flex;gap:8px;align-items:center;background:#000;color:#fff;border:2px solid #fff;padding:8px}#capbar span{flex:1}
 </style></head><body>
 <script>
 (()=>{
@@ -433,14 +434,14 @@ function chop(ch,k,sr){const d=ch[0],len=Math.max(1,Math.floor(d.length*k)),cuts
     out[at+j]=(v||0)*(j>n-fade&&n!=m?(n-j)/fade:1)}}return out})}
 function render(s,r){
  let speed=s.speed,p=s.link?s.speed:2**(s.pitch/12);
- if(r.timed&&r.sync!='off'){const x=bpm()/(r.beats*60/(r.b-r.a));speed=x;p=r.sync=='repitch'?x:1}
+ if(r.timed&&r.sync!='off'){const x=bpm()/(r.beats*60/(r.b-r.a));speed=x;if(r.sync=='repitch')p=x}
  p*=2**(((r.semi||0)+(r.fine||0)/100)/12);
- const k=p/speed,key=[r.a,r.b,k,s.chan,s.rate,r.alg].join();
+ const k=p/speed,key=[r.a,r.b,k,s.chan,s.rate,r.alg,r.rev,r.norm].join();
  let buf=s.cache.get(key);
  if(!buf){const sr=s.buf.sampleRate,a=Math.floor(r.a*sr),b=Math.max(a+2,Math.floor(r.b*sr));
   const L=s.buf.getChannelData(0).slice(a,b),Rt=s.buf.getChannelData(s.buf.numberOfChannels>1?1:0).slice(a,b);
   let ch={left:[L],right:[Rt],mono:[L.map((v,i)=>(v+Rt[i])/2)],stereo:[L,Rt]}[s.chan];
-  ch=ch.map(d=>{if(s.rate&&s.rate<sr){const q=sr/s.rate;d=d.map((_,i)=>d[Math.floor(Math.floor(i/q)*q)])}return d});if(Math.abs(k-1)>.001)ch=r.alg=='drums'?chop(ch,k,sr):stretch(ch,k);
+  ch=ch.map(d=>{if(s.rate&&s.rate<sr){const q=sr/s.rate;d=d.map((_,i)=>d[Math.floor(Math.floor(i/q)*q)])}return d});if(r.rev)ch=ch.map(d=>d.slice().reverse());if(r.norm){const g=1/(peakOf(ch)||1);ch=ch.map(d=>d.map(v=>v*g))}if(Math.abs(k-1)>.001)ch=r.alg=='drums'?chop(ch,k,sr):stretch(ch,k);
   if(ch.length<2)ch=[ch[0],ch[0]];
   buf=ctx().createBuffer(ch.length,ch[0].length,sr);ch.forEach((d,i)=>buf.copyToChannel(d,i));
   if(s.cache.size>64)s.cache.clear();s.cache.set(key,buf)}
@@ -567,8 +568,8 @@ function ui(){
  $('#editor').hidden=!S.length||!!kb;$('#synth').hidden=!kb;
  if(kb){$('#synth').innerHTML=synthUI();drawEnv()}else $('#synth').innerHTML='';
  if(!S.length)$('#sctl').innerHTML=$('#rctl').innerHTML='';
- if(S.length&&!kb){const s=smp(),r=reg(),est=r.beats*60/(r.b-r.a),lk=r.timed&&r.sync!='off'?' disabled title="Set by region sync"':'';
-  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}<small>${s.regions.some(r=>r.timed)?'Remove time based regions to change entire sample speed.':'Warning: matching pitch to speed can put the song between musical keys.'}</small>`)
+ if(S.length&&!kb){const s=smp(),r=reg(),est=r.beats*60/(r.b-r.a),lk='',tx=r.timed&&r.sync!='off'?bpm()/est:0,st=tx?12*Math.log2(tx/(s.link?s.speed:2**(s.pitch/12))):0;
+  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}${tx?`<small class="line">This region follows the song tempo: playing at ${tx.toFixed(2)}×.${r.sync=='repitch'&&Math.abs(st)>.05?` Its pitch is ${st>0?'+':''}${st.toFixed(1)} st from the sample setting. Use Tempo only to match.`:''}</small>`:''}${s.link?'<small class="line">Matching pitch to speed can put the song between musical keys.</small>':''}`)
   +grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
   +grp('Sample EQ',knob('vol',s,'s')+eqUI('s',s))+'</div>';
   $('#rctl').innerHTML='<div class="groups">'+grp('Region ('+(keys[r.k]?esc(keys[r.k].label):R+1)+')',['vol','pan','semi','fine','shift'].map(k=>knob(k,r)).join('')+'Stretch'+opt('alg',r.alg||'melodic',[['melodic','Melodic'],['drums','Drums']]))+grp('Region EQ',eqUI('r',r))
@@ -604,7 +605,7 @@ function join(){const made=[];for(const s of tracks()){const pick=s.clips.filter
 const barAt=(e,tr)=>{const v=Math.max(0,(e.clientX-tr.getBoundingClientRect().left)/BW);return psnap?Math.floor(v/psnap)*psnap:v};
 $('#list').oncontextmenu=e=>{e.preventDefault();if(e.target.id=='cur')return headMenu(e);if(e.target.closest('#ruler')){loop=null;song?.relo();return drawList()}const tr=e.target.closest('.tr[data-l]');if(!tr)return;const s=tracks()[tr.dataset.l],el=e.target.closest('.cl'),c=el&&s.clips[el.dataset.c],at=barAt(e,tr);spot={s,at};
  if(c){if(!csel.has(c))csel=new Set([c]);const next=s.clips.filter(o=>o.at>c.at).sort((a,b)=>a.at-b.at)[0];drawList();
-  menu(e.clientX,e.clientY,[['Edit in piano roll',()=>openRoll(s,c)],['Copy',copyClips],['Join selected',join],...(next?[['Join with next',()=>{csel=new Set([c,next]);join()}]]:[]),['Delete',()=>{tracks().forEach(m=>m.clips=m.clips.filter(o=>!csel.has(o)));drawList()}]])}
+  menu(e.clientX,e.clientY,[['Edit in piano roll',()=>openRoll(s,c)],['Export pattern as MIDI',()=>saveMidi(s,[c],false)],['Copy',copyClips],['Join selected',join],...(next?[['Join with next',()=>{csel=new Set([c,next]);join()}]]:[]),['Delete',()=>{tracks().forEach(m=>m.clips=m.clips.filter(o=>!csel.has(o)));drawList()}]])}
  else{drawList();menu(e.clientX,e.clientY,[['New empty clip',()=>newClip(s,at)],['Paste here',paste]])}};
 // the playhead line can be grabbed from empty space; notes and clips on it stay clickable
 const onLine=(e,el)=>el&&Math.abs(e.clientX-el.getBoundingClientRect().left-1)<6;
@@ -780,7 +781,7 @@ function duplicate(t){if(t.midi){kb={...t,name:t.name+' copy',clips:[],eq:[...t.
 async function remove(t){if(!await ask('Delete "'+t.name+'"'+(t.clips.length?' and its clips':'')+'?','Delete'))return;endRec();stop();
  S=S.filter(s=>s!=t);M=M.filter(m=>m!=t);csel=new Set;cclip=cclip.filter(o=>o.s!=t);clip=[];sel.clear();held={};
  mixSync();if(spot?.s==t)spot=null;if(rollS==t)rollS=null;if(kb==t)kb=null;cur=Math.max(0,Math.min(cur,S.length-1));R=0;ui()}
-const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[...(t.midi?(t.type=='smp'?[['Turn back into sample',()=>toSample(t)]]:[]):[['Convert to instrument',()=>convert(t)],['Replace sample…',()=>replaceSample(t)]]),['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
+const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[['Export track as MIDI',()=>saveMidi(t,t.clips,true)],...(t.midi?(t.type=='smp'?[['Turn back into sample',()=>toSample(t)]]:[]):[['Convert to instrument',()=>convert(t)],['Replace sample…',()=>replaceSample(t)]]),['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
 
 function applyTheme(bg,accent){
  document.documentElement.style.setProperty('--b',bg);
@@ -1461,7 +1462,7 @@ syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,e
  const pick=(list,on)=>{const q=el(box,'select',{});for(const[k,n]of list)el(q,'option',{value:k,textContent:n,selected:on==k});return q};
  const t=pick([['','None'],['1','Beat matched']],r.timed?'1':''),h=el(box,'p',{textContent:'Sync to tempo'}),y=pick([['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']],r.sync||'off');
  const w=el(box,'p',{textContent:'Heads up: this changes pitch with tempo, so it may land between musical keys.'});(t.onchange=y.onchange=()=>{h.hidden=y.hidden=!t.value;w.hidden=!t.value||y.value!='repitch'})();el(box,'button',{textContent:'Done',onclick:()=>close({t:!!t.value,y:y.value})})});
- if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;if(v.t&&!was){const sm=smp();sm.speed=1;sm.pitch=0;sm.regions.forEach(live)}live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
+ if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
 // original tempo, shown in the region's top corner and updated as it is stretched
 const bpmTag=document.createElement('div');bpmTag.id='bpmtag';$('#wrap').append(bpmTag);
 const heldPtr=new Set;let lastSel;addEventListener('pointerdown',e=>heldPtr.add(e.pointerId),true);for(const n of['pointerup','pointercancel'])addEventListener(n,e=>heldPtr.delete(e.pointerId),true);
@@ -1568,5 +1569,47 @@ const uiF=ui;ui=(...a)=>{const r=uiF(...a);focusTab();return r};addEventListener
 if(matchMedia('(min-width:901px)').matches){const h=$('.hd h1'),img=new Image,file='logo-1200x400.png';let kept;try{kept=localStorage.getItem('chp-logo')}catch(e){}
  img.alt='CHP';img.onload=()=>h.replaceChildren(img);img.src=kept||file;
  fetch(file).then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const rd=new FileReader;rd.onload=()=>{try{localStorage.setItem('chp-logo',rd.result)}catch(e){}img.src=rd.result};rd.readAsDataURL(b)}).catch(()=>{})}
+
+function peakOf(ch){let m=0;for(const d of ch)for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>m)m=v}return m}
+// whole-sample reverse (regions stay on the same sounds) and normalize
+function editSample(s,fn){const o=s.buf,n=ctx().createBuffer(o.numberOfChannels,o.length,o.sampleRate),all=[...Array(o.numberOfChannels)].map((_,i)=>o.getChannelData(i).slice());fn(all);all.forEach((d,i)=>n.copyToChannel(d,i));s.buf=n;s.cache.clear();ui();draw()}
+async function editFx(k){const s=smp(),r=reg();
+ if(k=='rrev'||k=='rnorm'){const p=k=='rrev'?'rev':'norm';r[p]=!r[p];ui();return draw()}
+ if(k=='srev'){const d=s.buf.duration;for(const g of s.regions)[g.a,g.b]=[Math.max(0,d-g.b),d-g.a];return editSample(s,a=>a.forEach(x=>x.reverse()))}
+ if(await ask('Normalize the whole sample? This changes its audio and may not undo.','Normalize'))editSample(s,a=>{const g=1/(peakOf(a)||1);a.forEach(x=>x.forEach((v,i)=>x[i]=v*g))})}
+addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(b)editFx(b.dataset.fx)});
+function fxRows(){if(kb||!S.length)return;const r=reg();for(const[id,h]of[['#sctl',`<button data-fx="srev">Reverse sample</button><button data-fx="snorm">Normalize sample</button>`],['#rctl',`<button data-fx="rrev" class="${r.rev?'on':''}">Reverse region</button><button data-fx="rnorm" class="${r.norm?'on':''}">Normalize region</button>`]]){
+ const host=$(id+' .groups')||$(id);if(host&&!host.querySelector('.fxrow')){const d=document.createElement('div');d.className='fxrow';d.innerHTML=h;(id=='#rctl'?host.lastElementChild||host:host.firstElementChild||host).append(d)}}}
+const uiX=ui;ui=(...a)=>{const r=uiX(...a);fxRows();return r};
+// MIDI file: notes, timing and tempo only (96 ticks per beat, 24 per 16th)
+async function saveMidi(t,clips,song){const ev=[],sw=(c,x)=>c.noswing?x:swung(x);
+ for(const c of clips){const at=song?c.at*16:0;for(const n of c.notes){if(n.s<0||n.s>=c.bars*16)continue;const key=Math.max(0,Math.min(127,t.midi?n.n:36+n.r)),on=Math.round(sw(c,at+n.s)*24),off=Math.max(on+1,Math.round(sw(c,at+Math.min(n.s+n.l,c.bars*16))*24));
+  ev.push([on,0x90,key,Math.max(1,Math.min(127,Math.round((n.v??1)*127)))],[off,0x80,key,0])}}
+ if(!ev.length)return tell('There are no notes to export.');
+ ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const us=Math.round(6e7/bpm()),body=[0,255,81,3,us>>16&255,us>>8&255,us&255];let last=0;
+ const vlq=v=>{const o=[v&127];while(v>>=7)o.unshift(v&127|128);return o};
+ for(const[tick,...m]of ev){body.push(...vlq(tick-last),...m);last=tick}body.push(0,255,47,0);
+ const n=body.length,data=new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,0,96,77,84,114,107,n>>>24,n>>16&255,n>>8&255,n&255,...body]);
+ await saveFile((t.name||'pattern').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.mid',data,'audio/midi')}
+async function saveFile(name,data,type){try{const d=await dl;if(d)await d.save({filename:name,data});else Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([data],{type})),download:name}).click();say('Saved '+name)}catch(e){tell('This page could not save '+name+'. Try the hosted copy.')}}
+// audio capture: waits for sound, records until Stop, becomes a new sample
+let cap=null;
+async function capture(mic){if(cap)return;const c=ctx();await c.resume();let src,stream;
+ try{if(mic){if(navigator.audioSession)navigator.audioSession.type='play-and-record';stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});src=c.createMediaStreamSource(stream)}else src=chan(MX).an}
+ catch(e){if(navigator.audioSession)navigator.audioSession.type='playback';return tell('The microphone is not available. Allow it, or try the hosted copy.')}
+ const sp=c.createScriptProcessor(4096,2,2),L=[],R2=[];let on=false,len=0;
+ const bar=document.body.appendChild(document.createElement('div'));bar.id='capbar';bar.innerHTML=`<span>${mic?'Sample mic':'Resample'}: waiting for sound…</span><button>Stop</button><button>Cancel</button>`;
+ const end=keep=>{if(!cap)return;cap=null;src.disconnect(sp);sp.disconnect();stream?.getTracks().forEach(t=>t.stop());if(mic&&navigator.audioSession)navigator.audioSession.type='playback';bar.remove();
+  if(!keep)return;if(!len)return tell('Nothing was heard, so no sample was made.');
+  const b=c.createBuffer(2,len,c.sampleRate);[L,R2].forEach((list,i)=>{let o=0;for(const d of list){b.copyToChannel(d,i,o);o+=d.length}});addSample(mic?'Mic take':'Resample',b)};
+ sp.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),z=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;let from=0;
+  if(!on){from=a.findIndex((v,i)=>Math.abs(v)>.02||Math.abs(z[i])>.02);if(from<0)return;on=true;bar.firstChild.textContent=(mic?'Sample mic':'Resample')+': recording'}
+  L.push(a.slice(from));R2.push(z.slice(from));len+=a.length-from;if(len>c.sampleRate*60)end(true)};
+ src.connect(sp);sp.connect(c.destination);cap=end;
+ const[stop_,cancel]=bar.querySelectorAll('button');stop_.onclick=()=>end(true);cancel.onclick=()=>end(false)}
+// one "+" at the end of the sample names: load a file, sample the mic, or resample
+function addPlus(){const t=$('#tabs');if(!t||t.querySelector('#plus'))return;const b=t.appendChild(document.createElement('button'));b.id='plus';b.type='button';b.textContent='+';b.title='Add a sample';
+ b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[['Load a file',()=>$('#file').click()],['Sample mic (record from the microphone)',()=>capture(true)],['Resample (record what CHP is playing)',()=>capture(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
+const uiP=ui;ui=(...a)=>{const r=uiP(...a);addPlus();return r};addPlus();
 </script>
 </body></html>
