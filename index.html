@@ -436,12 +436,12 @@ function render(s,r){
  let speed=s.speed,p=s.link?s.speed:2**(s.pitch/12);
  if(r.timed&&r.sync!='off'){const x=bpm()/(r.beats*60/(r.b-r.a));speed=x;if(r.sync=='repitch')p=x}
  p*=2**(((r.semi||0)+(r.fine||0)/100)/12);
- const k=p/speed,key=[r.a,r.b,k,s.chan,s.rate,r.alg,r.rev,r.norm].join();
+ const k=p/speed,key=[r.a,r.b,k,s.chan,s.rate,r.alg,r.rev,r.norm,s.rev].join();
  let buf=s.cache.get(key);
  if(!buf){const sr=s.buf.sampleRate,a=Math.floor(r.a*sr),b=Math.max(a+2,Math.floor(r.b*sr));
   const L=s.buf.getChannelData(0).slice(a,b),Rt=s.buf.getChannelData(s.buf.numberOfChannels>1?1:0).slice(a,b);
   let ch={left:[L],right:[Rt],mono:[L.map((v,i)=>(v+Rt[i])/2)],stereo:[L,Rt]}[s.chan];
-  ch=ch.map(d=>{if(s.rate&&s.rate<sr){const q=sr/s.rate;d=d.map((_,i)=>d[Math.floor(Math.floor(i/q)*q)])}return d});if(r.rev)ch=ch.map(d=>d.slice().reverse());if(r.norm){const g=1/(peakOf(ch)||1);ch=ch.map(d=>d.map(v=>v*g))}if(Math.abs(k-1)>.001)ch=r.alg=='drums'?chop(ch,k,sr):stretch(ch,k);
+  ch=ch.map(d=>{if(s.rate&&s.rate<sr){const q=sr/s.rate;d=d.map((_,i)=>d[Math.floor(Math.floor(i/q)*q)])}return d});if(!r.rev!==!s.rev)ch=ch.map(d=>d.slice().reverse());if(r.norm){const g=1/(peakOf(ch)||1);ch=ch.map(d=>d.map(v=>v*g))}if(Math.abs(k-1)>.001)ch=r.alg=='drums'?chop(ch,k,sr):stretch(ch,k);
   if(ch.length<2)ch=[ch[0],ch[0]];
   buf=ctx().createBuffer(ch.length,ch[0].length,sr);ch.forEach((d,i)=>buf.copyToChannel(d,i));
   if(s.cache.size>64)s.cache.clear();s.cache.set(key,buf)}
@@ -545,7 +545,7 @@ function synthUI(){kb.lfoHz??=5;kb.lfoDepth??=0;const m=kb,osc=m.type=='osc';ret
 let shown=4;
 (function frame(){requestAnimationFrame(frame);
  const now=ac?ac.currentTime:0,h=$('#heads');
- if(h&&S[cur]){const s=smp(),[a,b]=s.v;h.innerHTML=voices.filter(v=>v.s==s&&v.t<=now&&!(v.end<=now)).map(v=>{const f=(now-v.t)*v.p/v.len,x=(v.r.a+f*(v.r.b-v.r.a)-a)/(b-a);return f<=1&&x>=0&&x<=1?`<i style="left:${x*100}%"></i>`:''}).join('')}
+ if(h&&S[cur]){const s=smp(),[a,b]=s.v;h.innerHTML=voices.filter(v=>v.s==s&&v.t<=now&&!(v.end<=now)).map(v=>{const f=(now-v.t)*v.p/v.len,x=(v.r.a+(!v.r.rev!==!v.s.rev?1-f:f)*(v.r.b-v.r.a)-a)/(b-a);return f<=1&&x>=0&&x<=1?`<i style="left:${x*100}%"></i>`:''}).join('')}
  document.querySelectorAll('[data-pad],[data-inst],[data-note]').forEach(el=>{const d=el.dataset;let on;
   const playing=f=>voices.some(v=>v.t<=now&&!(v.end<=now)&&f(v));
   if(d.pad){const{r}=pad(+d.pad);on=r&&playing(v=>v.r==r&&!v.env)}else if(d.inst)on=playing(v=>v.s==M[d.inst]);else on=playing(v=>v.s==kb&&v.num==12*(oct+1)+ +d.note);
@@ -1265,7 +1265,7 @@ for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,unlo
 // two-finger pinch: waveform, playlist, piano roll
 var PR=1;let notesBefore=null;
 addEventListener('pointerdown',e=>{if(e.isPrimary&&rc&&e.target.closest?.('#grid'))notesBefore=rc.notes.map(n=>({...n}))},true);
-function pinch(e){if(e.touches.length!==2||e.pinched)return;e.pinched=true;
+function pinchStart(e){if(e.touches.length!==2||e.pinched)return;e.pinched=true;
  const sel=['#wrap','#tlw','#scroll'].find(q=>[...e.touches].every(t=>t.target.closest?.(q)||document.elementFromPoint(t.clientX,t.clientY)?.closest(q)));if(!sel)return;
  const gap=t=>Math.max(20,Math.abs(t[0].clientX-t[1].clientX)),mid=t=>(t[0].clientX+t[1].clientX)/2;
  const d0=gap(e.touches),m=mid(e.touches);
@@ -1283,9 +1283,9 @@ function pinch(e){if(e.touches.length!==2||e.pinched)return;e.pinched=true;
  const onMove=ev=>{ev.preventDefault();if(ev.touches.length===2)move(ev.touches)};
  const end=()=>targets.forEach(n=>{n.removeEventListener('touchmove',onMove);n.removeEventListener('touchend',end);n.removeEventListener('touchcancel',end)});
  targets.forEach(n=>{n.addEventListener('touchmove',onMove,{passive:false});n.addEventListener('touchend',end);n.addEventListener('touchcancel',end)})}
-document.addEventListener('touchstart',pinch,{passive:true});
+document.addEventListener('touchstart',pinchStart,{passive:true});
 // a finger on a clip redraws it, so also listen on the touched element itself
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch')e.target.addEventListener('touchstart',pinch,{once:true,passive:true})},true);
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')e.target.addEventListener('touchstart',pinchStart,{once:true,passive:true})},true);
 // touch: each finger is its own note, and moving a pad needs a deliberate hold first
 function onLift(e,done){const el=e.target,types=['pointerup','pointercancel'];let over=false;
  const end=u=>{if(over||u.pointerId!==e.pointerId)return;over=true;types.forEach(t=>{el.removeEventListener(t,end);removeEventListener(t,end,true)});done(u)};
@@ -1575,10 +1575,10 @@ function peakOf(ch){let m=0;for(const d of ch)for(let i=0;i<d.length;i++){const 
 function editSample(s,fn){const o=s.buf,n=ctx().createBuffer(o.numberOfChannels,o.length,o.sampleRate),all=[...Array(o.numberOfChannels)].map((_,i)=>o.getChannelData(i).slice());fn(all);all.forEach((d,i)=>n.copyToChannel(d,i));s.buf=n;s.cache.clear();ui();draw()}
 async function editFx(k){const s=smp(),r=reg();
  if(k=='rrev'||k=='rnorm'){const p=k=='rrev'?'rev':'norm';r[p]=!r[p];ui();return draw()}
- if(k=='srev'){const d=s.buf.duration;for(const g of s.regions)[g.a,g.b]=[Math.max(0,d-g.b),d-g.a];return editSample(s,a=>a.forEach(x=>x.reverse()))}
+ if(k=='srev'){s.rev=!s.rev;ui();return draw()}
  if(await ask('Normalize the whole sample? This changes its audio and may not undo.','Normalize'))editSample(s,a=>{const g=1/(peakOf(a)||1);a.forEach(x=>x.forEach((v,i)=>x[i]=v*g))})}
 addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(b)editFx(b.dataset.fx)});
-function fxRows(){if(kb||!S.length)return;const r=reg();for(const[id,h]of[['#sctl',`<button data-fx="srev">Reverse sample</button><button data-fx="snorm">Normalize sample</button>`],['#rctl',`<button data-fx="rrev" class="${r.rev?'on':''}">Reverse region</button><button data-fx="rnorm" class="${r.norm?'on':''}">Normalize region</button>`]]){
+function fxRows(){if(kb||!S.length)return;const r=reg();for(const[id,h]of[['#sctl',`<button data-fx="srev" class="${smp().rev?'on':''}">Reverse sample</button><button data-fx="snorm">Normalize sample</button>`],['#rctl',`<button data-fx="rrev" class="${r.rev?'on':''}">Reverse region</button><button data-fx="rnorm" class="${r.norm?'on':''}">Normalize region</button>`]]){
  const host=$(id+' .groups')||$(id);if(host&&!host.querySelector('.fxrow')){const d=document.createElement('div');d.className='fxrow';d.innerHTML=h;(id=='#rctl'?host.lastElementChild||host:host.firstElementChild||host).append(d)}}}
 const uiX=ui;ui=(...a)=>{const r=uiX(...a);fxRows();return r};
 // MIDI file: notes, timing and tempo only (96 ticks per beat, 24 per 16th)
@@ -1594,7 +1594,7 @@ async function saveMidi(t,clips,song){const ev=[],sw=(c,x)=>c.noswing?x:swung(x)
 async function saveFile(name,data,type){try{const d=await dl;if(d)await d.save({filename:name,data});else Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([data],{type})),download:name}).click();say('Saved '+name)}catch(e){tell('This page could not save '+name+'. Try the hosted copy.')}}
 // audio capture: waits for sound, records until Stop, becomes a new sample
 let cap=null;
-async function capture(mic){if(cap)return;const c=ctx();await c.resume();let src,stream;
+async function sampleAudio(mic){if(cap)return;const c=ctx();await c.resume();let src,stream;
  try{if(mic){if(navigator.audioSession)navigator.audioSession.type='play-and-record';stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});src=c.createMediaStreamSource(stream)}else src=chan(MX).an}
  catch(e){if(navigator.audioSession)navigator.audioSession.type='playback';return tell('The microphone is not available. Allow it, or try the hosted copy.')}
  const sp=c.createScriptProcessor(4096,2,2),L=[],R2=[];let on=false,len=0;
@@ -1609,7 +1609,7 @@ async function capture(mic){if(cap)return;const c=ctx();await c.resume();let src
  const[stop_,cancel]=bar.querySelectorAll('button');stop_.onclick=()=>end(true);cancel.onclick=()=>end(false)}
 // one "+" at the end of the sample names: load a file, sample the mic, or resample
 function addPlus(){const t=$('#tabs');if(!t||t.querySelector('#plus'))return;const b=t.appendChild(document.createElement('button'));b.id='plus';b.type='button';b.textContent='+';b.title='Add a sample';
- b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[['Load a file',()=>$('#file').click()],['Sample mic (record from the microphone)',()=>capture(true)],['Resample (record what CHP is playing)',()=>capture(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
+ b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[['Load a file',()=>$('#file').click()],['Sample mic (record from the microphone)',()=>sampleAudio(true)],['Resample (record what CHP is playing)',()=>sampleAudio(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
 const uiP=ui;ui=(...a)=>{const r=uiP(...a);addPlus();return r};addPlus();
 </script>
 </body></html>
