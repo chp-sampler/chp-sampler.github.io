@@ -351,11 +351,17 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 #tabs>#plus{order:-1;position:sticky;left:0;z-index:2}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){#pads button[data-pad]{min-height:clamp(58px,9.5vh,86px)}}
 #tabs>#plus{order:-1;position:sticky;left:0;z-index:3}
-#tabs>.more{display:none!important}
-#pads button[data-pad]{min-height:clamp(64px,10.3vh,94px)!important}
+#tabs>#plus::after{content:'';position:absolute;left:100%;top:-3px;bottom:-3px;width:24px;background:linear-gradient(90deg,var(--tbg),transparent);pointer-events:none;opacity:0}
+#tabs.scrolled>#plus::after{opacity:1}
+#pads button[data-pad]{min-height:clamp(54px,9dvh,90px)!important}
 #pads{box-sizing:border-box;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
 #sctl,#rctl{max-height:22vh;overflow:auto}
 [data-fx=rrev],[data-fx=rnorm]{display:none!important}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){
+body #wrap canvas{height:clamp(110px,21dvh,220px)!important}
+body[data-sub=wave]:has([data-w=s].on)[data-mobile-panel=wave] :is(#views,#samp,#main,#editor,#wavep,#wrap){flex-shrink:0!important}
+body[data-sub=wave] #editor>#sctl{max-height:14dvh;min-height:48px!important}
+}
 </style></head><body>
 <script>
 (()=>{
@@ -1633,7 +1639,7 @@ const uiP=ui;ui=(...a)=>{const r=uiP(...a);addPlus();return r};addPlus();
 
 // fade on the right of the sample names while there are more to scroll to
 function moreFade(){const t=$('#tabs');if(!t)return;let m=t.querySelector('.more');if(!m){m=document.createElement('i');m.className='more'}if(t.lastChild!==m)t.append(m);
- m.hidden=true;const bg=getComputedStyle(t).backgroundColor,c=/, 0\)$|transparent/.test(bg)?getComputedStyle(document.body).backgroundColor:bg;m.style.background=`linear-gradient(90deg,transparent,${c} 85%)`;m.style.boxShadow=`10px 0 0 ${c}`;const over=t.scrollWidth-t.clientWidth;if(over>2){m.hidden=false;m.style.opacity=t.scrollLeft<over-2?1:0}}
+ m.hidden=true;let n=t,c;do{c=getComputedStyle(n).backgroundColor;n=n.parentElement}while(n&&/, 0\)$|transparent/.test(c));t.style.setProperty('--tbg',c);t.classList.toggle('scrolled',t.scrollLeft>2);m.style.background=`linear-gradient(90deg,transparent,${c} 85%)`;m.style.boxShadow=`10px 0 0 ${c}`;const over=t.scrollWidth-t.clientWidth;if(over>2){m.hidden=false;m.style.opacity=t.scrollLeft<over-2?1:0}}
 const uiM=ui;ui=(...a)=>{const r=uiM(...a);moreFade();return r};
 addEventListener('scroll',e=>{if(e.target.id=='tabs')moreFade()},true);addEventListener('resize',moreFade);addEventListener('click',()=>setTimeout(moreFade,80));moreFade();
 
