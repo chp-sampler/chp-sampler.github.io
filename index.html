@@ -363,6 +363,8 @@ body #wrap canvas{height:clamp(115px,22.5dvh,235px)!important}
 #tabs>button{min-height:40px!important;font-size:15px}
 body[data-sub=wave]:has([data-w=s].on)[data-mobile-panel=wave] :is(#views,#samp,#main,#editor,#wavep,#wrap){flex-shrink:0!important}
 body[data-sub=wave] #editor>#sctl{max-height:14dvh;min-height:48px!important}
+body #synth:not([hidden]){max-height:42dvh;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#synth>*{flex-shrink:0!important}
 }
 </style></head><body>
 <script>
