@@ -351,14 +351,16 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 #tabs>#plus{order:-1;position:sticky;left:0;z-index:2}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){#pads button[data-pad]{min-height:clamp(58px,9.5vh,86px)}}
 #tabs>#plus{order:-1;position:sticky;left:0;z-index:3}
-#tabs>#plus::after{content:'';position:absolute;left:100%;top:-3px;bottom:-3px;width:24px;background:linear-gradient(90deg,var(--tbg),transparent);pointer-events:none;opacity:0}
-#tabs.scrolled>#plus::after{opacity:1}
+#tabs>#plus::after{content:'';position:absolute;left:calc(100% + 3px);top:-3px;bottom:-3px;width:24px;background:linear-gradient(90deg,var(--tbg),transparent);pointer-events:none;opacity:0}
+#tabs>#plus::before{content:'';position:absolute;right:calc(100% + 3px);top:-3px;bottom:-3px;width:var(--pl,5px);background:var(--tbg);pointer-events:none;opacity:0}
+#tabs.scrolled>#plus::after,#tabs.scrolled>#plus::before{opacity:1}
 #pads button[data-pad]{min-height:clamp(54px,9dvh,90px)!important}
-#pads{box-sizing:border-box;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+#pads{box-sizing:border-box;padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}
 #sctl,#rctl{max-height:22vh;overflow:auto}
 [data-fx=rrev],[data-fx=rnorm]{display:none!important}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){
-body #wrap canvas{height:clamp(110px,21dvh,220px)!important}
+body #wrap canvas{height:clamp(115px,22.5dvh,235px)!important}
+#tabs>button{min-height:40px!important;font-size:15px}
 body[data-sub=wave]:has([data-w=s].on)[data-mobile-panel=wave] :is(#views,#samp,#main,#editor,#wavep,#wrap){flex-shrink:0!important}
 body[data-sub=wave] #editor>#sctl{max-height:14dvh;min-height:48px!important}
 }
@@ -480,6 +482,7 @@ function trigger(s,i,when,dur,vel=1){const r=s.regions[i];if(!r)return;const c=c
  Object.assign(v,{s,r,p,f,q,out,fd,t0:t-off,eq:e,vel,len:buf.duration});fades(v,r,t-off,buf.duration/p);voices.push(v);n.onended=()=>voices=voices.filter(o=>o!=v);return v}
 function kill(v,t){t=t||ac.currentTime;if(v.env)return releaseNote(v,t);v.end=Math.min(v.end??t,t);v.g.gain.setTargetAtTime(0,t,.004);try{v.n.stop(t+.03)}catch(e){}}
 // MIDI voices: oscillator or pitched sample, lowpass filter, one ADSR
+const short=n=>n.length>14?n.slice(0,13).trimEnd()+'...':n;
 const hz=v=>40*450**(v/100);
 const cutHz=m=>{const f=hz(m.cutoff);return m.dest=='cut'&&m.amt>0?Math.min(f,Math.max(60,18000/2**m.amt)):f};
 function envAt(e,x){if(x<=0)return 0;if(x<e.a)return x/e.a;if(x<e.a+e.d)return 1-(1-e.s)*(x-e.a)/e.d;return e.s}
@@ -584,7 +587,7 @@ const opt=(id,val,list)=>`<select data-f="${id}">${list.map(([v,l])=>`<option va
 const num=(id,v,step=1)=>`<input type="number" data-f="${id}" value="${v}" step="${step}">`;
 function ui(){
  if(kb&&!M.includes(kb))kb=null;
- $('#tabs').innerHTML=S.map((s,i)=>`<button data-tab="${i}" class="${!kb&&i==cur?'on':''}">${esc(s.name)}</button>`).join('')+M.map((m,i)=>`<button data-inst="${i}" class="${m==kb?'on':''}">♪ ${esc(m.name)}</button>`).join('');
+ $('#tabs').innerHTML=S.map((s,i)=>`<button data-tab="${i}" class="${!kb&&i==cur?'on':''}">${esc(short(s.name))}</button>`).join('')+M.map((m,i)=>`<button data-inst="${i}" class="${m==kb?'on':''}">♪ ${esc(short(m.name))}</button>`).join('');
  $('#kbmsg').textContent=kb?'Keys play '+kb.name+' (Esc for pads)':'';
  $('#editor').hidden=!S.length||!!kb;$('#synth').hidden=!kb;
  if(kb){$('#synth').innerHTML=synthUI();drawEnv()}else $('#synth').innerHTML='';
@@ -1639,7 +1642,7 @@ const uiP=ui;ui=(...a)=>{const r=uiP(...a);addPlus();return r};addPlus();
 
 // fade on the right of the sample names while there are more to scroll to
 function moreFade(){const t=$('#tabs');if(!t)return;let m=t.querySelector('.more');if(!m){m=document.createElement('i');m.className='more'}if(t.lastChild!==m)t.append(m);
- m.hidden=true;let n=t,c;do{c=getComputedStyle(n).backgroundColor;n=n.parentElement}while(n&&/, 0\)$|transparent/.test(c));t.style.setProperty('--tbg',c);t.classList.toggle('scrolled',t.scrollLeft>2);m.style.background=`linear-gradient(90deg,transparent,${c} 85%)`;m.style.boxShadow=`10px 0 0 ${c}`;const over=t.scrollWidth-t.clientWidth;if(over>2){m.hidden=false;m.style.opacity=t.scrollLeft<over-2?1:0}}
+ m.hidden=true;let n=t,c;do{c=getComputedStyle(n).backgroundColor;n=n.parentElement}while(n&&/, 0\)$|transparent/.test(c));t.style.setProperty('--tbg',c);t.style.setProperty('--pl',getComputedStyle(t).paddingLeft);t.classList.toggle('scrolled',t.scrollLeft>2);m.style.background=`linear-gradient(90deg,transparent,${c} 85%)`;m.style.boxShadow=`10px 0 0 ${c}`;const over=t.scrollWidth-t.clientWidth;if(over>2){m.hidden=false;m.style.opacity=t.scrollLeft<over-2?1:0}}
 const uiM=ui;ui=(...a)=>{const r=uiM(...a);moreFade();return r};
 addEventListener('scroll',e=>{if(e.target.id=='tabs')moreFade()},true);addEventListener('resize',moreFade);addEventListener('click',()=>setTimeout(moreFade,80));moreFade();
 
