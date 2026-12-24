@@ -344,14 +344,17 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 @media(max-width:900px){.hd h1{display:none}}
 @media(pointer:coarse){#kbmsg{display:none!important}}
 .fxrow{display:flex;gap:6px;flex-wrap:wrap;flex:1 0 100%}#capbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:55;display:flex;gap:8px;align-items:center;background:#000;color:#fff;border:2px solid #fff;padding:8px}#capbar span{flex:1}
+#tabs>.more{position:sticky;right:0;flex:0 0 48px;align-self:stretch;min-height:30px;margin-left:-54px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--d,#2d32ff) 85%);box-shadow:10px 0 0 var(--d,#2d32ff)}#tabs>.more[hidden]{display:none}
+#wave~* [data-a=zreg],[data-a=zreg]{display:none!important}#back,#bpmb{display:none}.adv{width:100%}.adv summary{padding:8px;cursor:pointer}.brow{display:flex;gap:4px;flex-wrap:wrap}.brow button{flex:1}.brow button.on{background:#fff;color:#000}.brow button:disabled{opacity:.4}
+@media(pointer:coarse){.kl{display:none}}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){#mobileNav,.hd .brk~.brk,.hd label:has(#bpm),.hd label:has(#swing){display:none!important}#bpmb{display:inline-block}body[data-mobile-panel=samples] #back{display:block;width:100%}}
 </style></head><body>
 <script>
 (()=>{
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
  if(!ios||app||/[?#&]dev\b/.test(location.href))return;
- window.GATED=true;
- document.body.insertAdjacentHTML('afterbegin',`<style>body>:not(#gate){display:none!important}
+  document.body.insertAdjacentHTML('afterbegin',`<style id="gatecss">body>:not(#gate){display:none!important}
  #gate{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--b);display:flex;padding:24px}
  #gate>div{margin:auto;max-width:360px;font-size:14px;line-height:1.6}#gate li{margin-bottom:10px}</style>
  <div id="gate"><div><h1>CHP</h1><p>Add CHP to your Home Screen to use it on iPhone or iPad.</p>
@@ -359,7 +362,8 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
  <li>Choose “Add to Home Screen”. Scroll down if you don’t see it.</li>
  <li>Keep “Open as Web App” on if shown, then tap Add.</li>
  <li>Open CHP from its new icon.</li></ol>
- <p>No “Add to Home Screen”? Open this page in Safari.</p></div></div>`);
+ <p>No “Add to Home Screen”? Open this page in Safari.</p><button id="devgo" type="button">Dev: open anyway</button></div></div>`);
+ document.getElementById('devgo').onclick=()=>{document.getElementById('gate').remove();document.getElementById('gatecss').remove();dispatchEvent(new Event('resize'))};
 })();
 </script>
 <div class="p hd"><h1>CHP</h1><button data-a="file" aria-haspopup="true">File ▼</button><span id="title"></span><input type="file" id="proj" accept=".chp,.zip,.json" hidden><span id="msg"></span><input type="file" id="file" accept="audio/*" multiple hidden>
@@ -540,8 +544,8 @@ const grp=(title,body)=>`<fieldset class="grp"><legend>${title}</legend>${body}<
 function synthUI(){kb.lfoHz??=5;kb.lfoDepth??=0;const m=kb,osc=m.type=='osc';return`<div class="groups">${grp(esc(m.name),(osc?shapes('wave',m.wave):'')+'<div class="ctl">'+(osc?knob('fine',m,'m'):'')+knob('vol',m,'m')+knob('cutoff',m,'m')+'</div>')}${osc?'':grp('EQ',eqUI('m',m))}</div>
  <div class="groups">${grp('Envelope',`<div class="line">Shapes${opt('dest',m.dest,[['vol','Volume'],['cut','Cutoff'],['pitch','Pitch']])}</div><div class="ctl">${knob('a',m,'m')}${knob('d',m,'m')}${knob('s',m,'m')}${knob('r_',m,'m')}${m.dest=='vol'?'':knob('amt',m,'m')}</div><svg id="env" viewBox="0 0 500 110" preserveAspectRatio="none"></svg>`)}</div>
  <div class="groups">${grp('LFO',shapes('lfoWave',m.lfoWave||'sine')+'<div class="ctl">'+opt('lfoDest',m.lfoDest||'cut',[['cut','Cutoff'],['pitch','Pitch'],['vol','Volume']])+knob('lfoHz',m,'m')+knob('lfoDepth',m,'m')+'</div>')}</div>
- ${m.type=='smp'?trimUI(m):''}<div class="piano">${MUSIC.map((c,i)=>`<button data-note="${i}" class="${[1,3,6,8,10].includes(i%12)?'bk':''}">${c=='Semicolon'?';':c=='Quote'?"'":c.slice(3)}<br>${noteName(12*(oct+1)+i)}</button>`).join('')}</div>
- <button data-a="octd">Octave down (Z)</button><button data-a="octu">Octave up (X)</button>`}
+ ${m.type=='smp'?trimUI(m):''}<div class="piano">${MUSIC.map((c,i)=>`<button data-note="${i}" class="${[1,3,6,8,10].includes(i%12)?'bk':''}"><span class="kl">${c=='Semicolon'?';':c=='Quote'?"'":c.slice(3)}<br></span>${noteName(12*(oct+1)+i)}</button>`).join('')}</div>
+ <button data-a="octd">Octave down<span class="kl"> (Z)</span></button><button data-a="octu">Octave up<span class="kl"> (X)</span></button>`}
 let shown=4;
 (function frame(){requestAnimationFrame(frame);
  const now=ac?ac.currentTime:0,h=$('#heads');
@@ -569,16 +573,16 @@ function ui(){
  if(kb){$('#synth').innerHTML=synthUI();drawEnv()}else $('#synth').innerHTML='';
  if(!S.length)$('#sctl').innerHTML=$('#rctl').innerHTML='';
  if(S.length&&!kb){const s=smp(),r=reg(),est=r.beats*60/(r.b-r.a),lk='',tx=r.timed&&r.sync!='off'?bpm()/est:0,st=tx?12*Math.log2(tx/(s.link?s.speed:2**(s.pitch/12))):0;
-  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}${tx?`<small class="line">This region follows the song tempo: playing at ${tx.toFixed(2)}×.${r.sync=='repitch'&&Math.abs(st)>.05?` Its pitch is ${st>0?'+':''}${st.toFixed(1)} st from the sample setting. Use Tempo only to match.`:''}</small>`:''}${s.link?'<small class="line">Matching pitch to speed can put the song between musical keys.</small>':''}`)
-  +grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
-  +grp('Sample EQ',knob('vol',s,'s')+eqUI('s',s))+'</div>';
+  $('#sctl').innerHTML='<div class="groups">'+grp('Playback',`Speed<input type="number" data-f="speed" value="${s.speed}" step=".05"${lk}><button${lk} data-a="link" class="${s.link?'on':''}">Pitch follows speed</button>${s.link?'':'Semitones'+num('pitch',s.pitch)}${tx?`<small class="line">This region follows the song tempo: playing at ${tx.toFixed(2)}×.${r.sync=='repitch'&&Math.abs(st)>.05?` Its pitch is ${st>0?'+':''}${st.toFixed(1)} st from the sample setting. Use Keep pitch to match.`:''}</small>`:''}${s.link?'<small class="line">Matching pitch to speed can put the song between musical keys.</small>':''}${knob('vol',s,'s')}`)
+  +'</div><details class="adv"'+(window.ADV?' open':'')+' ontoggle="window.ADV=this.open"><summary>More</summary><div class="groups">'+grp('Quality',`${opt('chan',s.chan,[['stereo','Stereo'],['mono','Mono sum'],['left','Left'],['right','Right']])}${opt('rate',s.rate,[[0,'Original rate'],[44100,'44100'],[32000,'32000'],[22168,'22168'],[16726,'16726'],[11025,'11025'],[8363,'8363']])}`)
+  +grp('Sample EQ',eqUI('s',s))+'</div></details>';
   $('#rctl').innerHTML='<div class="groups">'+grp('Region ('+(keys[r.k]?esc(keys[r.k].label):R+1)+')',['vol','pan','semi','fine','shift'].map(k=>knob(k,r)).join('')+'Stretch'+opt('alg',r.alg||'melodic',[['melodic','Melodic'],['drums','Drums']]))+grp('Region EQ',eqUI('r',r))
   +grp('Pad behavior',`<label class="pb">When played<select data-f="mode">${[['cut','Cut off others in its group'],['oneshot','Play to the end'],['hold','Play only while held']].map(([v,n])=>`<option value="${v}"${r.mode==v?' selected':''}>${n}</option>`).join('')}</select></label>${r.mode=='cut'?`<label class="pb">Cut-off group number${num('group',r.group??s.group)}</label>`:''}<div class="pb"><button data-a="allmode">Use “${{cut:'Cut-off group',oneshot:'Play to end',hold:'When held'}[r.mode]}” on all sample regions</button></div><label class="pb">Mixer channel${opt('bus',r.bus||0,[0,1,2,3,4].map(n=>[n,busName(n)]))}</label>`)
   +grp('Edit','<button data-a="add">New region</button><button data-a="del">Delete region</button><button data-a="tomidi">Play as instrument</button>')+'</div>';
   draw()}
- $('#pads').innerHTML='<div class="pages">'+['A','B','C'].map((n,i)=>`<button data-pg="${i}" class="${i==page?'on':''}">Page ${n}: ${esc(keys[i*16].label)}…${esc(keys[i*16+15].label)}</button>`).join('')+`<button data-pg="3" class="${page==3?'on':''}">Instruments</button></div>`+(page==3
+ $('#pads').innerHTML='<div class="pages">'+['A','B','C'].map((n,i)=>`<button data-pg="${i}" class="${i==page?'on':''}">Page ${n}<span class="kl">: ${esc(keys[i*16].label)}…${esc(keys[i*16+15].label)}</span></button>`).join('')+`<button data-pg="3" class="${page==3?'on':''}">Instruments</button></div>`+(page==3
   ?M.map((m,i)=>`<button data-inst="${i}" class="${m==kb?'on':''}">♪ ${esc(m.name)}</button>`).join('')+'<button data-a="addosc">+ Oscillator</button>'
-  :keys.slice(page*16,page*16+16).map((k,j)=>{const i=page*16+j,q=pad(i);return`<button data-pad="${i}" class="${!kb&&q.r&&q.r==reg()?'on':''}" style="opacity:${q.r||binding==i?1:.45}">${binding==i?'Press a key':esc(k.label)}<br>${q.r?esc(q.s.name.slice(0,10))+' '+(q.r.tag||q.s.regions.indexOf(q.r)+1):''}${q.r?.bus?' ►'+'ABCD'[q.r.bus-1]:''}</button>`}).join(''));
+  :keys.slice(page*16,page*16+16).map((k,j)=>{const i=page*16+j,q=pad(i);return`<button data-pad="${i}" class="${!kb&&q.r&&q.r==reg()?'on':''}" style="opacity:${q.r||binding==i?1:.45}">${binding==i?'Press a key':'<span class="kl">'+esc(k.label)+'<br></span>'}${q.r?esc(q.s.name.slice(0,10))+' '+(q.r.tag||q.s.regions.indexOf(q.r)+1):''}${q.r?.bus?' ►'+'ABCD'[q.r.bus-1]:''}</button>`}).join(''));
  mini();document.querySelectorAll('.peq:not([data-eq=c])').forEach(drawEq);drawList();
  drawRoll();drawMix()}
 
@@ -826,7 +830,7 @@ mq.addEventListener('change',syncLayout);syncLayout();
 document.querySelector('#mobileNav')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-mobile]');if(b)setMobilePanel(b.dataset.mobile);
 });
-function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['New',newProject],['Open file…',()=>$('#proj').click()],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Save as a zip package',()=>saveProject(false,'.zip')],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Load sample…',()=>$('#file').click()],['Export full song (WAV)',()=>{stemFx=true;exportStems(false,true)}],['Export stems…',stemDialog],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['Preferences…',openPreferences]])}
+function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['New',newProject],['Open file…',()=>$('#proj').click()],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Save as a zip package',()=>saveProject(false,'.zip')],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Load sample…',()=>$('#file').click()],['Export full song (WAV)',()=>{stemFx=true;exportStems(false,true)}],['Export stems…',stemDialog],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['Gesture help…',gestureHelp],['Preferences…',openPreferences]])}
 $('#stog').onclick=()=>{const min=$('#samp').classList.toggle('min');$('#stog').textContent=min?'►':'◄';draw0()};
 const draw0=()=>{if(S.length)draw()};
 $('#sgrip').onpointerdown=()=>{if($('#samp').classList.contains('min'))return;onpointermove=m=>{$('#samp').style.setProperty('--sw',Math.max(180,Math.min(innerWidth*.6,m.clientX-$('aside').getBoundingClientRect().left))+'px');draw0()};onpointerup=()=>onpointermove=onpointerup=null};
@@ -1453,16 +1457,20 @@ beatBtn.onclick=async()=>{const s=smp(),r=reg(),v=await modal((box,el,close)=>{e
  el(box,'button',{textContent:'Done',onclick:()=>close([q.value])});el(box,'button',{textContent:'Split beats to empty pads',onclick:()=>close([q.value,1])})});
  if(!v)return;r.beats=Math.max(1,Math.min(64,Math.round(v[0])||4));s.regions.forEach(live);ui();
  if(v[1]){const b=document.body.appendChild(document.createElement('button'));b.dataset.a='split';b.click();b.remove()}};
-const syncShow=()=>{tools.hidden=!(S.length&&!kb&&reg());beatBtn.hidden=tools.hidden||!reg().timed;if(!beatBtn.hidden)beatBtn.textContent=reg().beats+' beats'};
+const syncShow=()=>{tools.hidden=!(S.length&&!kb&&reg());beatBtn.hidden=true;if(!tools.hidden){const r=reg();syncBtn.textContent=r.timed?r.beats+' beats'+({tempo:' · Keep pitch',repitch:' · Change pitch'}[r.sync]||''):'Beats'}};
 const uiBase=ui;ui=(...a)=>{const r=uiBase(...a);syncShow();return r};
 document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;live(r);ui();
  if(r.timed){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}});
 syncBtn.onpointerdown=e=>e.stopPropagation();
-syncBtn.onclick=async e=>{e.stopPropagation();const r=reg(),v=await modal((box,el,close)=>{el(box,'p',{textContent:'Timing'});
- const pick=(list,on)=>{const q=el(box,'select',{});for(const[k,n]of list)el(q,'option',{value:k,textContent:n,selected:on==k});return q};
- const t=pick([['','None'],['1','Beat matched']],r.timed?'1':''),h=el(box,'p',{textContent:'Sync to tempo'}),y=pick([['off','None'],['tempo','Tempo only'],['repitch','Pitch and tempo']],r.sync||'off');
- const w=el(box,'p',{textContent:'Heads up: this changes pitch with tempo, so it may land between musical keys.'});(t.onchange=y.onchange=()=>{h.hidden=y.hidden=!t.value;w.hidden=!t.value||y.value!='repitch'})();el(box,'button',{textContent:'Done',onclick:()=>close({t:!!t.value,y:y.value})})});
- if(!v)return;const was=r.timed;r.timed=v.t;r.sync=v.y;live(r);ui();if(v.t&&!was){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}};
+syncBtn.onclick=async e=>{e.stopPropagation();const sm=smp(),r=reg();let n=r.timed?r.beats:0,f=r.timed&&r.sync||'off';
+ const v=await modal((box,el,close)=>{const row=()=>{const d=el(box,'div',{className:'brow'});return(t,go)=>el(d,'button',{type:'button',textContent:t,onclick:go})};
+  el(box,'p',{textContent:'Beats (marks the region, sound unchanged)'});const a=row(),num=el(box,'p',{}),h=el(box,'p',{textContent:'Follow tempo'}),b=row(),warn=el(box,'p',{textContent:'Changing pitch may land between musical keys.'});
+  const set=x=>{n=x<1?0:Math.min(64,Math.round(x));draw_()};a('None',()=>set(0));a('−',()=>set(n-1));a('+',()=>set(n?n+1:4));a('½×',()=>set(n&&Math.max(1,n/2)));a('2×',()=>set(n*2));
+  const opts=[['off','Off'],['tempo','Keep pitch'],['repitch','Change pitch']].map(([k,t])=>[k,b(t,()=>{f=k;draw_()})]);
+  const split=el(box,'button',{textContent:'Split beats to empty pads',onclick:()=>close(1)});el(box,'button',{textContent:'Done',onclick:()=>close(2)});
+  function draw_(){if(!n)f='off';num.textContent=n?n+' beats':'None';for(const[k,o]of opts){o.classList.toggle('on',k==f);o.disabled=!n}split.disabled=!n;warn.hidden=f!='repitch'}draw_()});
+ if(!v)return;r.timed=!!n;if(n)r.beats=n;r.sync=f;sm.regions.forEach(live);ui();draw();
+ if(v==1){const t=document.body.appendChild(document.createElement('button'));t.dataset.a='split';t.click();t.remove()}};
 // original tempo, shown in the region's top corner and updated as it is stretched
 const bpmTag=document.createElement('div');bpmTag.id='bpmtag';$('#wrap').append(bpmTag);
 const heldPtr=new Set;let lastSel;addEventListener('pointerdown',e=>heldPtr.add(e.pointerId),true);for(const n of['pointerup','pointercancel'])addEventListener(n,e=>heldPtr.delete(e.pointerId),true);
@@ -1505,7 +1513,7 @@ $('#wrap').addEventListener('pointerdown',e=>{if(e.target.id!='wave'||e.button)r
  const hit=s.regions.find(r=>{const[l,n]=L.get(r);return n>1&&has(r)&&y>=l/n&&y<(l+1)/n});
  openReg=hit||null;if(hit){R=s.regions.indexOf(hit);e.stopPropagation();ui()}draw()},true);
 // edit button jumps to the region controls
-const editBtn=document.createElement('button');editBtn.textContent='Edit';$('#wtools').append(editBtn);
+const editBtn=document.createElement('button');editBtn.textContent='Edit';
 editBtn.onclick=()=>document.querySelector('[data-sub="region"]')?.click();
 // blink the active pad while editing its region
 let padDown=false,blink=false;
@@ -1579,7 +1587,7 @@ async function editFx(k){const s=smp(),r=reg();
  if(await ask('Normalize the whole sample? This changes its audio and may not undo.','Normalize'))editSample(s,a=>{const g=1/(peakOf(a)||1);a.forEach(x=>x.forEach((v,i)=>x[i]=v*g))})}
 addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(b)editFx(b.dataset.fx)});
 function fxRows(){if(kb||!S.length)return;const r=reg();for(const[id,h]of[['#sctl',`<button data-fx="srev" class="${smp().rev?'on':''}">Reverse sample</button><button data-fx="snorm">Normalize sample</button>`],['#rctl',`<button data-fx="rrev" class="${r.rev?'on':''}">Reverse region</button><button data-fx="rnorm" class="${r.norm?'on':''}">Normalize region</button>`]]){
- const host=$(id+' .groups')||$(id);if(host&&!host.querySelector('.fxrow')){const d=document.createElement('div');d.className='fxrow';d.innerHTML=h;(id=='#rctl'?host.lastElementChild||host:host.firstElementChild||host).append(d)}}}
+ const host=(id=='#sctl'&&$('#sctl .adv .groups'))||$(id+' .groups')||$(id);if(host&&!host.querySelector('.fxrow')){const d=document.createElement('div');d.className='fxrow';d.innerHTML=h;(id=='#rctl'?host.lastElementChild||host:host.firstElementChild||host).append(d)}}}
 const uiX=ui;ui=(...a)=>{const r=uiX(...a);fxRows();return r};
 // MIDI file: notes, timing and tempo only (96 ticks per beat, 24 per 16th)
 async function saveMidi(t,clips,song){const ev=[],sw=(c,x)=>c.noswing?x:swung(x);
@@ -1609,7 +1617,23 @@ async function sampleAudio(mic){if(cap)return;const c=ctx();await c.resume();let
  const[stop_,cancel]=bar.querySelectorAll('button');stop_.onclick=()=>end(true);cancel.onclick=()=>end(false)}
 // one "+" at the end of the sample names: load a file, sample the mic, or resample
 function addPlus(){const t=$('#tabs');if(!t||t.querySelector('#plus'))return;const b=t.appendChild(document.createElement('button'));b.id='plus';b.type='button';b.textContent='+';b.title='Add a sample';
- b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[['Load a file',()=>$('#file').click()],['Sample mic (record from the microphone)',()=>sampleAudio(true)],['Resample (record what CHP is playing)',()=>sampleAudio(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
+ b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[...(mq.matches?[['Browse samples',()=>setMobilePanel('samples')]]:[]),['Load a file',()=>$('#file').click()],['Sample mic (record from the microphone)',()=>sampleAudio(true)],['Resample (record what CHP is playing)',()=>sampleAudio(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
 const uiP=ui;ui=(...a)=>{const r=uiP(...a);addPlus();return r};addPlus();
+
+// fade on the right of the sample names while there are more to scroll to
+function moreFade(){const t=$('#tabs');if(!t)return;let m=t.querySelector('.more');if(!m){m=document.createElement('i');m.className='more'}if(t.lastChild!==m)t.append(m);
+ m.hidden=true;const over=t.scrollWidth-t.clientWidth;if(over>2){m.hidden=false;m.style.opacity=t.scrollLeft<over-2?1:0}}
+const uiM=ui;ui=(...a)=>{const r=uiM(...a);moreFade();return r};
+addEventListener('scroll',e=>{if(e.target.id=='tabs')moreFade()},true);addEventListener('resize',moreFade);addEventListener('click',()=>setTimeout(moreFade,80));moreFade();
+
+function gestureHelp(){modal((box,el,close)=>{for(const t of['Tap a region: zoom to it.','Hold the middle of a region: delete it.','Pinch: zoom.','Hold, then drag (playlist or piano roll): box select.','Hold a clip, track or sample name: menu.','Tap the playhead: options. Drag it: move.','Drag a pad onto another pad: move it.'])el(box,'p',{textContent:t});el(box,'button',{textContent:'Close',onclick:()=>close()})})}
+const back=document.createElement('button');back.id='back';back.type='button';back.textContent='← Back';back.onclick=()=>setMobilePanel('wave');$('#samp>aside').prepend(back);
+const bpmBtn=document.createElement('button');bpmBtn.id='bpmb';bpmBtn.type='button';$('[data-a="metro"]').after(bpmBtn);
+const bpmText=()=>bpmBtn.textContent=$('#bpm').value+' BPM';setInterval(bpmText,500);bpmText();
+bpmBtn.onclick=()=>modal((box,el,close)=>{const field=(label,id)=>{el(box,'p',{textContent:label});const src=$('#'+id),q=el(box,'input',{type:'number',inputMode:'numeric',min:src.min,max:src.max,value:src.value});
+  q.onchange=()=>{src.value=Math.max(+src.min,Math.min(+src.max,+q.value||+src.value));q.value=src.value;for(const n of['input','change'])src.dispatchEvent(new Event(n,{bubbles:true}));bpmText()};return q};
+ const t=field('Tempo','bpm');field('Swing %','swing');let taps=[];
+ el(box,'button',{textContent:'Tap tempo',onclick:()=>{const now=performance.now();if(now-taps.at(-1)>2000)taps=[];taps.push(now);taps=taps.slice(-5);if(taps.length>1){t.value=Math.round(60000*(taps.length-1)/(now-taps[0]));t.onchange()}}});
+ el(box,'button',{textContent:'Done',onclick:()=>close()})});
 </script>
 </body></html>
