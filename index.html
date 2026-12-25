@@ -356,7 +356,7 @@ body:not(.gridopen) :is(#qbar,.gm){display:none!important}
 #tabs.scrolled>#plus::after,#tabs.scrolled>#plus::before{opacity:1}
 #pads button[data-pad]{min-height:clamp(54px,9dvh,90px)!important}
 #pads{box-sizing:border-box;padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}
-#sctl,#rctl{max-height:22vh;overflow:auto}
+@media(max-width:700px),(pointer:coarse) and (max-width:900px){#sctl,#rctl{max-height:22vh;overflow:auto}}
 [data-fx=rrev],[data-fx=rnorm]{display:none!important}
 @media(max-width:700px),(pointer:coarse) and (max-width:900px){
 body #wrap canvas{height:clamp(115px,22.5dvh,235px)!important}
@@ -670,7 +670,7 @@ function draw(){const c=$('#wave');if(!c.clientWidth)return;const s=smp(),x=c.ge
   x.fillStyle=on?ACC():'#fff';for(const[from,to]of[[a,A],[b,Z]])if(Math.abs(to-from)>1)for(let p=0,n=Math.abs(to-from)/4;p<n;p++)x.fillRect(from+(to-from)*p/n,Math.round((H-4-(H-20)*p/n)/4)*4,4,4);
   if(on&&b-a>=56){x.fillRect(a,H/2-14,7,28);x.fillRect(b-7,H/2-14,7,28)}
   x.fillStyle='#000';if(on&&b-a>=56)for(let k=0;k<4;k++){x.fillRect(A+1+k*3,11-k*3,3,3+k*3);x.fillRect(Z-13+k*3,2+k*3,3,12-k*3)}
-  x.fillText(keys[r.k]?.label??i+1,Math.max(A,0)+17,12);x.fillStyle=on?ACC():'#fff';
+  if(b-Math.max(A,0)>=24&&a<c.width)x.fillText(keys[r.k]?.label??i+1,Math.max(A,0)+17,12);x.fillStyle=on?ACC():'#fff';
   if(on&&r.timed)for(let n=1;n<r.beats;n++)x.fillRect(a+(b-a)*n/r.beats,16,1,H-16);x.restore()});if(moving)requestAnimationFrame(draw)}
 function fadeHit(e){if(e.offsetY>=18)return;const s=smp(),[v0,v1]=s.v,X=a=>(a-v0)/(v1-v0)*wave.clientWidth,x=e.offsetX;
  for(const i of[R]){const r=s.regions[i],[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);if(X(r.b)-X(r.a)<56)continue;if(x>=A-2&&x<=A+14)return{i,side:'fi'};if(x>=Z-14&&x<=Z+2)return{i,side:'fo'}}}
