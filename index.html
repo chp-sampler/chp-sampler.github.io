@@ -363,9 +363,12 @@ body #wrap canvas{height:clamp(115px,22.5dvh,235px)!important}
 #tabs>button{min-height:40px!important;font-size:13px}
 body[data-sub=wave]:has([data-w=s].on)[data-mobile-panel=wave] :is(#views,#samp,#main,#editor,#wavep,#wrap){flex-shrink:0!important}
 body[data-sub=wave] #editor>#sctl{max-height:14dvh;min-height:48px!important}
-body #synth:not([hidden]){max-height:42dvh;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+body:has(#synth:not([hidden]))[data-mobile-panel] :is(#views,#samp,#main){flex:0 1 auto!important;flex-shrink:1!important;min-height:0!important}
+body:has(#synth:not([hidden])) #pads{flex-shrink:0!important}
+body #synth:not([hidden]){max-height:36dvh;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #synth>*{flex-shrink:0!important}
 }
+@media(pointer:coarse){#modal:has(input){align-items:flex-start!important;align-content:flex-start!important;padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}}
 </style></head><body>
 <script>
 (()=>{
@@ -902,7 +905,7 @@ addEventListener('contextmenu',e=>{const t=e.target.closest('[data-tab],[data-in
 addEventListener('click',e=>{const d=e.target.dataset,a=d.a,s=smp();
  if(d.fold){const el=$('#'+d.fold);el.hidden=!el.hidden;e.target.textContent=(el.hidden?'► ':'▼ ')+e.target.textContent.slice(2);return ui()}
  if(d.pg){page=+d.pg;ui()}
- if(d.tab){cur=+d.tab;R=0;kb=null;ui()}
+ if(d.tab){cur=+d.tab;R=0;kb=null;const rs=S[cur].regions,on=rs.filter(r=>r.k>=0&&r.k<48).sort((a,b)=>a.k-b.k)[0];if(on){page=on.k>>4;R=rs.indexOf(on)}ui()}
  if(d.inst){kb=M[d.inst];ui();return}
  if(!a)return;e.target.blur();
  if(a=='ws')return show(d.w);if(a=='file')return fileMenu(e.target);if(a=='reconnect')return reconnect();if(a=='lzin')return zoomList(2);if(a=='lzout')return zoomList(.5);if(a=='vel'){velMode=!velMode;return drawRoll()}if(a=='folder')return chooseFolder();
@@ -1659,5 +1662,7 @@ bpmBtn.onclick=()=>modal((box,el,close)=>{const field=(label,id)=>{el(box,'p',{t
  el(box,'button',{textContent:'Done',onclick:()=>close()})});
 {const e=document.createElement('button');e.id='editb';e.type='button';e.textContent='Edit';tools.append(e);
 e.onclick=ev=>{ev.stopPropagation();modal((box,el,close)=>{el(box,'p',{textContent:'Edit region'});for(const[t,fx,k]of[['Reverse','rrev','rev'],['Normalize','rnorm','norm']]){const b=el(box,'button',{type:'button',textContent:t+(reg()[k]?' ✓':''),onclick:()=>{editFx(fx);b.textContent=t+(reg()[k]?' ✓':'')}})}el(box,'button',{type:'button',textContent:'Done',onclick:()=>close()})})};ui()}
+// iOS leaves the page shoved up after the keyboard closes: put it back
+{const home=()=>setTimeout(()=>{if(document.activeElement?.matches('input,textarea'))return;scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0},120);addEventListener('focusout',home);window.visualViewport?.addEventListener('resize',home)}
 </script>
 </body></html>
