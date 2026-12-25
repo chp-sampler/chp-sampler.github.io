@@ -1664,5 +1664,9 @@ bpmBtn.onclick=()=>modal((box,el,close)=>{const field=(label,id)=>{el(box,'p',{t
 e.onclick=ev=>{ev.stopPropagation();modal((box,el,close)=>{el(box,'p',{textContent:'Edit region'});for(const[t,fx,k]of[['Reverse','rrev','rev'],['Normalize','rnorm','norm']]){const b=el(box,'button',{type:'button',textContent:t+(reg()[k]?' ✓':''),onclick:()=>{editFx(fx);b.textContent=t+(reg()[k]?' ✓':'')}})}el(box,'button',{type:'button',textContent:'Done',onclick:()=>close()})})};ui()}
 // iOS leaves the page shoved up after the keyboard closes: put it back
 {const home=()=>setTimeout(()=>{if(document.activeElement?.matches('input,textarea'))return;scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0},120);addEventListener('focusout',home);window.visualViewport?.addEventListener('resize',home)}
+// top bar follows the current background colour
+{let last;const paint=()=>{const c=getComputedStyle(document.body).backgroundColor;if(c===last||/, 0\)$|transparent/.test(c))return;last=c;document.documentElement.style.backgroundColor=c;const old=$('meta[name=theme-color]'),m=document.createElement('meta');m.name='theme-color';m.content=c;old?old.replaceWith(m):document.head.append(m)};
+const o=new MutationObserver(paint);for(const n of[document.documentElement,document.body])o.observe(n,{attributes:true});o.observe(document.head,{childList:true,subtree:true,characterData:true});
+for(const e of['input','change','click','visibilitychange','pageshow'])addEventListener(e,()=>requestAnimationFrame(paint),true);paint()}
 </script>
 </body></html>
