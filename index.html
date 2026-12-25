@@ -369,6 +369,7 @@ body #synth:not([hidden]){max-height:36dvh;overflow-y:auto!important;overscroll-
 #synth>*{flex-shrink:0!important}
 }
 @media(pointer:coarse){#modal:has(input){align-items:flex-start!important;align-content:flex-start!important;padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}}
+.msb button.on,[data-mm].on,[data-ms].on{background:var(--accent)!important;color:#000!important}
 </style></head><body>
 <script>
 (()=>{
@@ -743,7 +744,7 @@ async function listFiles(){const box=$('#files'),run=++listRun;if(!folder){box.t
  for(const[item,depth,label]of rows){const row=box.appendChild(document.createElement('div')),add=(text,fn)=>{const b=row.appendChild(document.createElement('button'));b.textContent=text;b.title=item.path;b.onclick=fn;return b};
   row.className=item.kids?'dir':'file';row.style.paddingLeft=depth*12+'px';
   if(item.kids)add((item.open?'▼ ':'► ')+label,async()=>{item.open=!item.open;try{if(item.open)await expand(item)}catch(e){tell('The folder "'+item.path+'" is missing.')}listFiles()});
-  else{const a=add(label,()=>audition(item));if(!mq.matches)a.ondblclick=()=>addItem(item);add('Add',()=>addItem(item));add('Replace',()=>pickReplace(item))}}}
+  else{const a=add(label,()=>audition(item));add('Add',()=>addItem(item));add('Replace',()=>pickReplace(item))}}}
 $('#find').oninput=listFiles;
 const enc=f=>{const u=new Uint8Array(Int16Array.from(f,v=>Math.max(-1,Math.min(1,v))*32767).buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const dec=s=>Float32Array.from(new Int16Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),v=>v/32767);
@@ -856,7 +857,7 @@ mq.addEventListener('change',syncLayout);syncLayout();
 document.querySelector('#mobileNav')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-mobile]');if(b)setMobilePanel(b.dataset.mobile);
 });
-function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['New',newProject],['Open file…',()=>$('#proj').click()],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Save as a zip package',()=>saveProject(false,'.zip')],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Load sample…',()=>$('#file').click()],['Export full song (WAV)',()=>{stemFx=true;exportStems(false,true)}],['Export stems…',stemDialog],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['Gesture help…',gestureHelp],['Preferences…',openPreferences]])}
+function fileMenu(el){if($('#menu')){$('#menu').remove();return}const b=el.getBoundingClientRect();menu(b.left,b.bottom+2,[['New',newProject],['Open file…',()=>$('#proj').click()],['Save',()=>saveProject()],['Save as…',()=>saveProject(true)],['Save as a zip package',()=>saveProject(false,'.zip')],['Rename project…',async()=>{const n=await askName('Rename this project','Rename');if(n){setName(n);say('Renamed')}}],['Load sample…',()=>{$('#file').accept='audio/*';$('#file').click()}],['Import audio from video…',()=>{$('#file').accept='video/*';$('#file').click()}],['Export full song (WAV)',()=>{stemFx=true;exportStems(false,true)}],['Export stems…',stemDialog],['Undo',()=>step(hist,redo)],['Redo',()=>step(redo,hist)],['Gesture help…',gestureHelp],['Preferences…',openPreferences]])}
 $('#stog').onclick=()=>{const min=$('#samp').classList.toggle('min');$('#stog').textContent=min?'►':'◄';draw0()};
 const draw0=()=>{if(S.length)draw()};
 $('#sgrip').onpointerdown=()=>{if($('#samp').classList.contains('min'))return;onpointermove=m=>{$('#samp').style.setProperty('--sw',Math.max(180,Math.min(innerWidth*.6,m.clientX-$('aside').getBoundingClientRect().left))+'px');draw0()};onpointerup=()=>onpointermove=onpointerup=null};
@@ -925,7 +926,7 @@ addEventListener('click',e=>{const d=e.target.dataset,a=d.a,s=smp();
  if(a=='zin')return zoom(.5);if(a=='zout')return zoom(2);if(a=='zall')return view(0,s.buf.duration);if(a=='zreg'){const r=reg(),m=(r.b-r.a)*.05;return view(r.a-m,r.b-r.a+2*m)}
  if(a=='tomidi')return toMidi();
  if(a=='link'){s.link=!s.link;s.regions.forEach(live)}
- if(a=='timed')reg().timed=!reg().timed;
+ if(a=='timed'){const r=reg();r.timed=!r.timed;if(r.timed&&r.sync=='off')r.sync='tempo'}
  if(a=='split'){const r=reg(),len=(r.b-r.a)/r.beats;let made=0;if(r.k<0)r.k=freeKey();
   for(;made<r.beats;made++){const k=freeKey();if(k<0)break;s.regions.push({...r,fi:made?0:r.fi,fo:made<r.beats-1?0:r.fo,tag:(R+1)+'.'+(made+1),eq:[...r.eq],k,a:r.a+made*len,b:r.a+(made+1)*len,beats:1})}
   if(r.k>=0)page=r.k/16|0;say(made<r.beats?'Pads full: added '+made+' of '+r.beats+' beats':'Added '+made+' pads')}
@@ -1054,12 +1055,12 @@ let chains=new Map;
 const strips=()=>[MX,...tracks(),...B];
 const audible=t=>!(t.mute||(!t.solo&&tracks().includes(t)&&tracks().some(o=>o.solo)));
 const cid=t=>B.includes(t)?'b'+B.indexOf(t):'t'+t.group;
-const FXN=['comp','chorus','phaser','delay','reverb','side'];
-const LED={comp:'Cm',chorus:'Ch',phaser:'Ph',delay:'Dl',reverb:'Rv',side:'Sc'};
-const FXNAME={comp:'Compressor',limit:'Limiter',chorus:'Chorus',phaser:'Phaser',delay:'Tape delay',reverb:'Reverb',side:'Sidechain'};
-const FXDEF={comp:{cp_thr:-18,cp_ratio:4,cp_att:10,cp_rel:150,cp_gain:0},limit:{on:true,lm_gain:0,lm_ceil:-1,lm_rel:120},chorus:{ch_rate:45,ch_depth:50,ch_mix:60},phaser:{ph_rate:35,ph_depth:70,ph_fb:55,ph_mix:100},
+const FXN=['drive','comp','chorus','phaser','delay','reverb','side'];
+const LED={drive:'Dr',comp:'Cm',chorus:'Ch',phaser:'Ph',delay:'Dl',reverb:'Rv',side:'Sc'};
+const FXNAME={drive:'Drive',comp:'Compressor',limit:'Limiter',chorus:'Chorus',phaser:'Phaser',delay:'Tape delay',reverb:'Reverb',side:'Sidechain'};
+const FXDEF={drive:{drv_type:1,drv_amt:35,drv_mix:100},comp:{cp_thr:-18,cp_ratio:4,cp_att:10,cp_rel:150,cp_gain:0},limit:{on:true,lm_gain:0,lm_ceil:-1,lm_rel:120},chorus:{ch_rate:45,ch_depth:50,ch_mix:60},phaser:{ph_rate:35,ph_depth:70,ph_fb:55,ph_mix:100},
  delay:{dl_time:3,dl_fb:45,dl_tone:50,dl_wow:25,dl_mix:35},reverb:{rv_size:40,rv_tone:50,rv_mix:30},side:{src:'',sc_amt:80,sc_sens:50,sc_att:5,sc_rel:200}};
-const FXKNOBS={comp:[['cp_thr','Threshold'],['cp_ratio','Ratio'],['cp_att','Attack'],['cp_rel','Release'],['cp_gain','Make-up']],limit:[['lm_gain','Boost'],['lm_ceil','Ceiling'],['lm_rel','Release']],chorus:[['ch_rate','Rate'],['ch_depth','Depth'],['ch_mix','Mix']],phaser:[['ph_rate','Rate'],['ph_depth','Depth'],['ph_fb','Feedback'],['ph_mix','Mix']],
+const FXKNOBS={drive:[['drv_amt','Drive'],['drv_mix','Mix']],comp:[['cp_thr','Threshold'],['cp_ratio','Ratio'],['cp_att','Attack'],['cp_rel','Release'],['cp_gain','Make-up']],limit:[['lm_gain','Boost'],['lm_ceil','Ceiling'],['lm_rel','Release']],chorus:[['ch_rate','Rate'],['ch_depth','Depth'],['ch_mix','Mix']],phaser:[['ph_rate','Rate'],['ph_depth','Depth'],['ph_fb','Feedback'],['ph_mix','Mix']],
  delay:[['dl_fb','Feedback'],['dl_tone','Tone'],['dl_wow','Wobble'],['dl_mix','Mix']],reverb:[['rv_size','Size'],['rv_tone','Tone'],['rv_mix','Mix']],side:[['sc_amt','Amount'],['sc_sens','Sensitivity'],['sc_att','Attack'],['sc_rel','Release']]};
 const FXR={ph_fb:[0,90],dl_fb:[0,90],sc_att:[1,80],sc_rel:[30,800],cp_thr:[-48,0],cp_ratio:[1,20],cp_att:[1,100],cp_rel:[20,800],cp_gain:[0,18],lm_gain:[0,18],lm_ceil:[-12,0],lm_rel:[20,600]};
 for(const n in FXKNOBS)for(const[k,label]of FXKNOBS[n]){LABEL[k]=label;DEF[k]=FXDEF[n][k];RANGE[k]=FXR[k]||[0,100]}
@@ -1090,7 +1091,9 @@ function loadDuck(){if(duck)return;/* built-in effects everywhere, so all browse
 const fxBox=a=>({in:a.createGain(),out:a.createGain(),osc:[],stop(){this.osc.forEach(o=>o.stop());this.out.disconnect()}});
 function lfo(a,f,type,dest){const o=a.createOscillator(),g=a.createGain();o.type=type;o.connect(g).connect(dest);o.start();f.osc.push(o);return{o,g}}
 const filt=(a,type,hzv)=>{const x=a.createBiquadFilter();x.type=type;x.frequency.value=hzv;x.Q.value=-3;return x};
-const MAKE={
+const MAKE={ drive(a){const f=fxBox(a),pre=a.createGain(),sh=a.createWaveShaper(),wet=a.createGain(),dry=a.createGain();sh.oversample='4x';f.in.connect(pre).connect(sh).connect(wet).connect(f.out);f.in.connect(dry).connect(f.out);let type;
+  f.set=p=>{const t=+p.drv_type;if(t!=type){type=t;sh.curve=Float32Array.from({length:2049},(_,i)=>{const x=i/1024-1;return t==1?(Math.abs(x)<1?1.5*x-.5*x*x*x:x):t==2?Math.tanh(3*x)/Math.tanh(3):Math.max(-.6,Math.min(.6,x*2))/.6})}pre.gain.value=1+p.drv_amt/100*(t==1?3:8);wet.gain.value=p.drv_mix/100;dry.gain.value=1-p.drv_mix/100};return f},
+
  comp(a){const f=fxBox(a);
   if(duck==2){const c=new AudioWorkletNode(a,'chp-comp',{outputChannelCount:[2]});f.in.connect(c).connect(f.out);
    f.set=(p,s)=>{const g=n=>c.parameters.get(n);s(g('thr'),p.cp_thr);s(g('ratio'),p.cp_ratio);s(g('att'),p.cp_att/1000);s(g('rel'),p.cp_rel/1000);s(f.out.gain,10**(p.cp_gain/20))}}
@@ -1151,14 +1154,14 @@ const routeMenu=(x,y,r)=>menu(x,y,[0,1,2,3,4].map(n=>[((r.bus||0)==n?'✓ ':'')+
 const padName=(s,r)=>s.name.slice(0,10)+' '+(r.tag||s.regions.indexOf(r)+1);
 const fxOf=(t,n)=>({...FXDEF[n],...t.fx?.[n]});
 const fxEdit=(t,n)=>(t.fx??={})[n]??={...FXDEF[n]};
-const faderPos=v=>turn('vol',v)*100;
+const faderPos=v=>(v<=100?.8*Math.sqrt(v/100):.8+(v-100)/500)*100,dB=v=>v?(v>100?'+':'')+(20*Math.log10(v/100)).toFixed(1)+' dB':'-inf dB';
 function drawMix(){const box=$('#mix');if(box.hidden)return;const all=strips(),x=$('#strips')?.scrollLeft||0;if(!all.includes(mch))mch=all[1]||MX;
  const strip=(t,i)=>`<div class="st${t==mch?' sel':''}${B.includes(t)?' bs':''}${t==MX?' ms':''}" data-ch="${i}"><button class="nm" title="${esc(t.name)}">${t.midi?'♪ ':''}${esc(t.name)}</button>
   <div class="leds">${FXN.map(n=>`<i class="${t.fx?.[n]?.on?'lit':''}" title="${FXNAME[n]}">${LED[n]}</i>`).join('')}</div>
-  <div class="meter"><canvas class="vu" data-vu="${i}" width="10" height="120"></canvas><div class="fader" data-fd="${i}" title="Drag to set level. Double-click for 100%."><i style="bottom:${faderPos(t.vol)}%"></i></div></div><output>${t.vol}%</output>
+  <div class="meter"><canvas class="vu" data-vu="${i}" width="10" height="120"></canvas><div class="fader" data-fd="${i}" title="Drag to set level. Double-click for 0 dB."><i style="bottom:${faderPos(t.vol)}%"></i></div></div><output>${dB(t.vol)}</output>
   <div>${t==MX?'':`<button data-mm="mute" data-i="${i}" class="${t.mute?'on':''}" title="Mute">M</button>`}${tracks().includes(t)?`<button data-mm="solo" data-i="${i}" class="${t.solo?'on':''}" title="Solo">S</button>`:''}</div></div>`;
  const unit=n=>{const p=fxOf(mch,n),o='x:'+n;let extra='';
-  if(n=='delay')extra=`Time<select data-mx="dl_time">${[[1,'1/16'],[2,'1/8'],[3,'1/8 dotted'],[4,'1/4'],[6,'1/4 dotted'],[8,'1/2']].map(([v,l])=>`<option value="${v}"${v==p.dl_time?' selected':''}>${l}</option>`).join('')}</select>`;
+  if(n=='drive')extra=`Type<select data-mx="drv_type">${[[1,'Soft clip'],[2,'Saturate'],[3,'Distort']].map(([v,l])=>`<option value="${v}"${v==p.drv_type?' selected':''}>${l}</option>`).join('')}</select>`;   if(n=='delay')extra=`Time<select data-mx="dl_time">${[[1,'1/16'],[2,'1/8'],[3,'1/8 dotted'],[4,'1/4'],[6,'1/4 dotted'],[8,'1/2']].map(([v,l])=>`<option value="${v}"${v==p.dl_time?' selected':''}>${l}</option>`).join('')}</select>`;
   if(n=='side')extra=`Listen to<select data-mx="src"><option value="">Pick a channel</option>${all.filter(t=>t!=MX&&t!=mch).map(t=>`<option value="${cid(t)}"${cid(t)==p.src?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`;
   return`<fieldset class="grp unit${n==FXO?' open':''}${p.on?' live':''}"><legend><button type="button" data-fxopen="${n}" aria-label="Show or hide ${FXNAME[n]}">±</button><button data-fxon="${n}" aria-pressed="${!!p.on}">${p.on?'■':'□'} ${FXNAME[n]}</button></legend><span class="ux">${extra}${FXKNOBS[n].map(([k])=>knob(k,p,o)).join('')}</span></fieldset>`};
  let pads='';const bi=B.indexOf(mch);
@@ -1171,7 +1174,7 @@ function meters(){if($('#mix').hidden)return;const all=strips(),d=new Float32Arr
   const lit=m<.004?0:Math.round(Math.max(0,1+20*Math.log10(m)/48)*20);x.clearRect(0,0,10,120);for(let i=0;i<20;i++){x.fillStyle=i<lit?i>17?'#f44':i>13?ACC():'#3f6':'#fff2';x.fillRect(0,114-i*6,10,4)}})}
 $('#mix').addEventListener('pointerdown',e=>{if(e.button)return;const all=strips(),fd=e.target.closest('[data-fd]'),st=e.target.closest('[data-ch]');
  if(fd){const i=fd.dataset.fd,t=all[i],box=fd.getBoundingClientRect(),out=fd.closest('.st').querySelector('output');
-  const set=m=>{let f=Math.max(0,Math.min(1,(box.bottom-m.clientY)/box.height));if(Math.abs(f-.5)<.03)f=.5;t.vol=val('vol',f);fd.firstElementChild.style.bottom=faderPos(t.vol)+'%';out.textContent=t.vol+'%';syncCh(t)};
+  const set=m=>{let f=Math.max(0,Math.min(1,(box.bottom-m.clientY)/box.height));if(Math.abs(f-.8)<.025)f=.8;t.vol=Math.round(f<=.8?100*(f/.8)**2:100+(f-.8)*500);fd.firstElementChild.style.bottom=faderPos(t.vol)+'%';out.textContent=dB(t.vol);syncCh(t)};
   set(e);onpointermove=set;onpointerup=()=>{onpointermove=onpointerup=null;mch=t;drawMix()};return}
  if(st&&!e.target.closest('[data-mm]')){mch=all[st.dataset.ch];drawMix()}});
 $('#mix').addEventListener('dblclick',e=>{const fd=e.target.closest('[data-fd]');if(fd){const t=strips()[fd.dataset.fd];t.vol=100;syncCh(t);drawMix()}});
@@ -1274,7 +1277,7 @@ const HINTS=[['#cur,#head,#rh','Drag to move the playhead. Tap or click it for o
  ['#wave','Drag an edge to resize, the top bar to move (drop it on a pad to copy), the top corners to fade. Scroll to zoom. Right-click to add or delete.'],
  ['[data-pad]','Click or press its key to play. Drag to move, Shift-drag to copy. Right-click to route or delete.'],
  ['.knob','Drag up or down. Double-click to reset.'],['.peq','Drag a point. Swipe up or down on it for width or steepness.'],
- ['.fader','Drag to set the level. Double-click for 100%.'],['.st','Click to see this channel’s effects.'],
+ ['.fader','Drag to set the level. Double-click for 0 dB.'],['.st','Click to see this channel’s effects.'],
  ['#files .file','Click to hear it. Double-click to add it.'],['.rb','Record what you play. Press again to stop.']];
 const hintBar=document.body.appendChild(Object.assign(document.createElement('div'),{id:'hint'})),IDLE='Point at anything to see what it does. Space plays and pauses. Ctrl+Z undoes.';
 hintBar.textContent=IDLE;
@@ -1390,7 +1393,7 @@ document.addEventListener('touchstart',e=>{const t=[...e.touches];two=t.length==
 function twoMove(e){if(two&&[...e.touches].some(f=>two.p.some(([id,x,y])=>id===f.identifier&&Math.hypot(f.clientX-x,f.clientY-y)>12)))two=null}
 function twoEnd(e){if(!two||e.touches.length)return;const ok=e.timeStamp-two.at<300;two=null;if(ok){$('#menu')?.remove();step(hist,redo);say('Undo')}}
 // swap the audio but keep the clips, settings and chop positions
-function replaceSample(t,given){const f=Object.assign(document.createElement('input'),{type:'file',accept:'audio/*'});
+function replaceSample(t,given){const f=Object.assign(document.createElement('input'),{type:'file',accept:'audio/*,video/*'});
  f.onchange=async()=>{const file=given||f.files[0];if(!file)return;try{const buf=given?given.buf:await ctx().decodeAudioData(await file.arrayBuffer()),k=buf.duration/t.buf.duration;
    stop();t.buf=buf;t.name=file.name;for(const r of t.regions){r.a*=k;r.b*=k}t.v=[0,buf.duration];t.cache.clear();ui();drawList();say('Sample replaced')}catch(e){tell('Could not read '+file.name+'. Try WAV or MP3.')}};
  given?f.onchange():f.click()}
@@ -1485,7 +1488,7 @@ beatBtn.onclick=async()=>{const s=smp(),r=reg(),v=await modal((box,el,close)=>{e
  if(v[1]){const b=document.body.appendChild(document.createElement('button'));b.dataset.a='split';b.click();b.remove()}};
 const syncShow=()=>{tools.hidden=!(S.length&&!kb&&reg());beatBtn.hidden=true;if(!tools.hidden){const r=reg();syncBtn.textContent=r.timed?r.beats+' beats':'Beats'}};
 const uiBase=ui;ui=(...a)=>{const r=uiBase(...a);syncShow();return r};
-document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;live(r);ui();
+document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;if(r.timed&&r.sync=='off')r.sync='tempo';live(r);ui();
  if(r.timed){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}});
 syncBtn.onpointerdown=e=>e.stopPropagation();
 syncBtn.onclick=async e=>{e.stopPropagation();const sm=smp(),r=reg();let n=r.timed?r.beats:0,f=r.timed&&r.sync||'off';
@@ -1643,7 +1646,7 @@ async function sampleAudio(mic){if(cap)return;const c=ctx();await c.resume();let
  const[stop_,cancel]=bar.querySelectorAll('button');stop_.onclick=()=>end(true);cancel.onclick=()=>end(false)}
 // one "+" at the end of the sample names: load a file, sample the mic, or resample
 function addPlus(){const t=$('#tabs');if(!t||t.querySelector('#plus'))return;const b=t.appendChild(document.createElement('button'));b.id='plus';b.type='button';b.textContent='+';b.title='Add a sample';
- b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[...(mq.matches?[['Browse samples',()=>setMobilePanel('samples')]]:[]),['Load a file',()=>$('#file').click()],['Sample mic (record from the microphone)',()=>sampleAudio(true)],['Resample (record what CHP is playing)',()=>sampleAudio(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
+ b.onclick=()=>modal((box,el,close)=>{el(box,'p',{textContent:'Add a sample'});for(const[n,go]of[...(mq.matches?[['Browse samples',()=>setMobilePanel('samples')]]:[]),['Load a file',()=>{$('#file').accept='audio/*';$('#file').click()}],['Import audio from video',()=>{$('#file').accept='video/*';$('#file').click()}],['Sample mic (record from the microphone)',()=>sampleAudio(true)],['Resample (record what CHP is playing)',()=>sampleAudio(false)],['Cancel',()=>{}]])el(box,'button',{textContent:n,onclick:()=>{close();go()}})})}
 const uiP=ui;ui=(...a)=>{const r=uiP(...a);addPlus();return r};addPlus();
 
 // fade on the right of the sample names while there are more to scroll to
