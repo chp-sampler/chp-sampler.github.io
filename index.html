@@ -488,6 +488,7 @@ function trigger(s,i,when,dur,vel=1){const r=s.regions[i];if(!r)return;const c=c
 function kill(v,t){t=t||ac.currentTime;if(v.env)return releaseNote(v,t);v.end=Math.min(v.end??t,t);v.g.gain.setTargetAtTime(0,t,.004);try{v.n.stop(t+.03)}catch(e){}}
 // MIDI voices: oscillator or pitched sample, lowpass filter, one ADSR
 const short=n=>n.length>14?n.slice(0,13).trimEnd()+'...':n;
+var BOXES=new WeakMap;
 const hz=v=>40*450**(v/100);
 const cutHz=m=>{const f=hz(m.cutoff);return m.dest=='cut'&&m.amt>0?Math.min(f,Math.max(60,18000/2**m.amt)):f};
 function envAt(e,x){if(x<=0)return 0;if(x<e.a)return x/e.a;if(x<e.a+e.d)return 1-(1-e.s)*(x-e.a)/e.d;return e.s}
@@ -665,7 +666,7 @@ $('#list').onpointerdown=e=>{clearTimeout(tapWait);if(e.target.id=='cur'||(e.tar
 function draw(){const c=$('#wave');if(!c.clientWidth)return;const s=smp(),x=c.getContext('2d'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,d=s.buf.getChannelData(s.chan=='right'&&s.buf.numberOfChannels>1?1:0),[v0,v1]=s.v,X=a=>(a-v0)/(v1-v0)*W,dur=s.buf.duration;
  $('#thumb').style.cssText=`left:${v0/dur*100}%;width:${(v1-v0)/dur*100}%`;
  x.fillStyle='#a8a8a8';const sr=s.buf.sampleRate,q=(v1-v0)*sr/W,o=v0*sr;for(let i=0;i<W;i++){let m=0;for(let j=Math.floor(o+i*q);j<o+(i+1)*q;j+=Math.max(1,q/100|0))m=Math.max(m,Math.abs(d[j]||0));x.fillRect(i,H/2-m*H/2,1,m*H||1)}
- const L=lanes(s);let moving=false;s.regions.map((r,i)=>[r,i]).sort((p,q)=>(p[1]==R)-(q[1]==R)).forEach(([r,i])=>{const a=X(r.a),b=X(r.b),on=i==R,[l,n]=L.get(r),open=r===openReg&&on,ty=open?0:l/n,th=open?1:1/n,p=r.box||(r.box={y:ty,h:th});p.y+=(ty-p.y)*.25;p.h+=(th-p.h)*.25;if(Math.abs(ty-p.y)+Math.abs(th-p.h)>.004)moving=true;else{p.y=ty;p.h=th}
+ const L=lanes(s);let moving=false;s.regions.map((r,i)=>[r,i]).sort((p,q)=>(p[1]==R)-(q[1]==R)).forEach(([r,i])=>{const a=X(r.a),b=X(r.b),on=i==R,[l,n]=L.get(r),open=r===openReg&&on,ty=open?0:l/n,th=open?1:1/n,p=BOXES.get(r)||BOXES.set(r,{y:ty,h:th}).get(r);p.y+=(ty-p.y)*.25;p.h+=(th-p.h)*.25;if(Math.abs(ty-p.y)+Math.abs(th-p.h)>.004)moving=true;else{p.y=ty;p.h=th}
   x.save();x.translate(0,p.y*c.height);const H=c.height*p.h;x.fillStyle=on?ACC():'#fff';x.globalAlpha=on?.25:.05;x.fillRect(a,0,b-a,H);x.globalAlpha=1;x.fillStyle=on?ACC():'#fff';x.fillRect(a,0,2,H);x.fillRect(b-2,0,2,H);x.fillRect(a,H-2,b-a,2);x.fillRect(a,0,b-a,16);const[fi,fo]=fadeLen(r),A=X(r.a+fi),Z=X(r.b-fo);
   x.fillStyle=on?ACC():'#fff';for(const[from,to]of[[a,A],[b,Z]])if(Math.abs(to-from)>1)for(let p=0,n=Math.abs(to-from)/4;p<n;p++)x.fillRect(from+(to-from)*p/n,Math.round((H-4-(H-20)*p/n)/4)*4,4,4);
   if(on&&b-a>=56){x.fillRect(a,H/2-14,7,28);x.fillRect(b-7,H/2-14,7,28)}
@@ -809,7 +810,7 @@ function duplicate(t){if(t.midi){kb={...t,name:t.name+' copy',clips:[],eq:[...t.
  else{const c=mk(t.name+' copy',t.buf,{regions:[],speed:t.speed,pitch:t.pitch,link:t.link,chan:t.chan,rate:t.rate,vol:t.vol,pan:t.pan||0,eq:[...t.eq],fx:structuredClone(t.fx||{})});S.push(c);for(const r of t.regions)c.regions.push({...r,eq:[...r.eq],group:null,k:freeKey()});cur=S.length-1;R=0;kb=null}ui()}
 async function remove(t){if(!await ask('Delete "'+t.name+'"'+(t.clips.length?' and its clips':'')+'?','Delete'))return;endRec();stop();
  S=S.filter(s=>s!=t);M=M.filter(m=>m!=t);csel=new Set;cclip=cclip.filter(o=>o.s!=t);clip=[];sel.clear();held={};
- mixSync();if(spot?.s==t)spot=null;if(rollS==t)rollS=null;if(kb==t)kb=null;cur=Math.max(0,Math.min(cur,S.length-1));R=0;ui()}
+ mixSync();if(spot?.s==t)spot=null;if(rollS==t)rollS=null,velMode=false;if(kb==t)kb=null;cur=Math.max(0,Math.min(cur,S.length-1));R=0;ui()}
 const trackMenu=(e,t)=>menu(e.clientX,e.clientY,[['Export track as MIDI',()=>saveMidi(t,t.clips,true)],...(t.midi?(t.type=='smp'?[['Turn back into sample',()=>toSample(t)]]:[]):[['Convert to instrument',()=>convert(t)],['Replace sample…',()=>replaceSample(t)]]),['Rename',async()=>{const n=await askName('Rename','Rename');if(n){t.name=n;ui();drawList()}}],['Duplicate',()=>askDup(t)],['Delete',()=>remove(t)]]);
 
 function applyTheme(bg,accent){
@@ -880,7 +881,7 @@ $('#grid').onpointerdown=e=>{const s=rollS,b=$('#grid').getBoundingClientRect(),
  onpointermove=m=>{const q=st&&!m.altKey,d=(m.clientX-x)/SW,dx=q?Math.round(d/st)*st:d;if(size)n.l=Math.max(q?st:.25,o.l+dx);else{n.s=Math.max(0,Math.min(rc.bars*16-.25,o.s+dx));const dy=Math.round((m.clientY-y)/RH);n.r=s.midi?Math.max(LO,Math.min(HI,o.r-dy)):Math.max(0,Math.min(s.regions.length-1,o.r+dy))}drawRoll()};
  onpointerup=()=>onpointermove=onpointerup=null};
 $('#grid').oncontextmenu=e=>e.preventDefault();
-function show(w){keepTake();binding=null;if(song?.only)stop();rollS=null;$('#samp').hidden=w!='s';win.hidden=w!='p';$('#mix').hidden=w!='m';document.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w==w));ui()}
+function show(w){keepTake();binding=null;if(song?.only)stop();rollS=null,velMode=false;$('#samp').hidden=w!='s';win.hidden=w!='p';$('#mix').hidden=w!='m';document.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w==w));ui()}
 
 addEventListener('pointerdown',e=>{const p=e.target.closest('[data-pad]');if(binding!=null&&!(p&&+p.dataset.pad==binding)){binding=null;ui()}
  if(p&&e.pointerType==='touch')return touchPad(e,+p.dataset.pad);
@@ -914,7 +915,7 @@ addEventListener('click',e=>{const d=e.target.dataset,a=d.a,s=smp();
  if(a=='pause')return pause();
  if(a=='rec')return record();if(a=='metro'){metro=!metro;return syncToggles()}
  if(a=='pplay')return play({s:rollS,c:rc});
- if(a=='close'){keepTake();rollS=null;return ui()}
+ if(a=='close'){keepTake();rollS=null,velMode=false;return ui()}
  if(a=='addosc')return addOsc();
  if(a=='msound')return show('s');
  if(a=='octd'||a=='octu'){oct=Math.max(1,Math.min(6,oct+(a=='octu'?1:-1)));const t=document.createElement('div');t.innerHTML=synthUI();$('#synth .piano').replaceWith(t.querySelector('.piano'));return}
@@ -1014,7 +1015,7 @@ function commit(){if(rec)return;const s=snapshot();if(base&&s.sig!=base.sig){his
 function step(from,to){commit();const s=from.pop();if(!s)return;to.push(base);const ci=rollS?rollS.clips.indexOf(rc):-1,back=([t,c])=>Object.assign(t,{mute:false,solo:false},copy(c),{v:t.v,cache:t.cache});
  S=s.S.map(back);M=s.M.map(back);B=s.B.map(([t,c])=>Object.assign(t,{mute:false},copyCh(c)));MX=Object.assign(s.MX[0],copyCh(s.MX[1]));keys=[...s.keys];loop=s.loop&&[...s.loop];$('#bpm').value=s.bpm;$('#swing').value=s.swing;
  csel=new Set;sel.clear();spot=last=null;cur=Math.max(0,Math.min(cur,S.length-1));R=Math.max(0,Math.min(R,(S[cur]?.regions.length||1)-1));if(kb&&!M.includes(kb))kb=null;
- if(rollS){rc=rollS.clips[ci];if(!rc||!tracks().includes(rollS))rollS=null}
+ if(rollS){rc=rollS.clips[ci];if(!rc||!tracks().includes(rollS))rollS=null,velMode=false}
  base=snapshot();mixSync();song?.relo();ui()}
 function vsSync(){const el=$('#tlw');if(!el||!matchMedia('(pointer:coarse)').matches)return;
  if(el!==vsEl){vsEl=el;el.scrollTop=vsTop}
@@ -1451,7 +1452,7 @@ async function pickReplace(item){const list=S.filter(t=>!t.midi);if(!list.length
  const t=await modal((box,el,close)=>{el(box,'p',{textContent:'Replace which sample?'});for(const t of list)el(box,'button',{textContent:t.name,onclick:()=>close(t)});el(box,'button',{textContent:'Cancel',onclick:()=>close(null)})});
  if(!t)return;try{replaceSample(t,{name:item.name,buf:await decodeItem(item)})}catch(e){unreadable(item)}}
 // hold the middle of a region (not an edge) to delete it
-$('#wave').addEventListener('pointerdown',e=>{if(e.button||!drag||drag.edge=='a'||drag.edge=='b'||drag.edge=='fi'||drag.edge=='fo')return;
+$('#wave').addEventListener('pointerdown',e=>{if(e.button||e.pointerType=='mouse'||!drag||drag.edge=='a'||drag.edge=='b'||drag.edge=='fi'||drag.edge=='fo')return;
  const el=e.currentTarget,x=e.clientX,y=e.clientY,q=el.getBoundingClientRect(),v=smp().v,at=v[0]+(x-q.left)/q.width*(v[1]-v[0]);
  if(at<reg().a||at>reg().b)return;
  const off=()=>{clearTimeout(id);removeEventListener('pointermove',move);removeEventListener('pointerup',off);removeEventListener('pointercancel',off)},
@@ -1531,7 +1532,7 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary&&rc&&
 
 var openReg=null;
 function lanes(s){const m=new Map;let group=[],ends=[],max=-1;const close=()=>{for(const[r,l]of group)m.set(r,[l,ends.length]);group=[];ends=[]};
- for(const r of[...s.regions].sort((a,b)=>a.a-b.a)){if(r.a>=max-.001)close();let l=ends.findIndex(e=>e<=r.a+.001);if(l<0)l=Math.min(ends.length,3);ends[l]=Math.max(ends[l]||0,r.b);group.push([r,l]);max=Math.max(max,r.b)}close();return m}
+ for(const r of[...s.regions].sort((a,b)=>a.a-b.a)){if(r.a>=max-.001)close();let l=ends.findIndex(e=>e<=r.a+.001);if(l<0)l=Math.min(ends.length,7);ends[l]=Math.max(ends[l]||0,r.b);group.push([r,l]);max=Math.max(max,r.b)}close();return m}
 // first tap on a stacked region opens it; tapping elsewhere restacks
 $('#wrap').addEventListener('pointerdown',e=>{if(e.target.id!='wave'||e.button)return;const s=smp(),t=time(e),b=e.target.getBoundingClientRect(),y=(e.clientY-b.top)/b.height,L=lanes(s),has=r=>t>=r.a&&t<=r.b;
  if(openReg&&openReg===reg()&&has(openReg))return;
