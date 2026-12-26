@@ -1696,5 +1696,7 @@ new MutationObserver(fit).observe($('#mix'),{childList:true,subtree:true,attribu
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
  if(k=='s'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)saveProject(e.shiftKey)}
  else if(k=='a'&&!rollS&&!e.target.matches('input,textarea,select')&&$('#tl')?.offsetParent){e.preventDefault();e.stopImmediatePropagation();csel=new Set(tracks().flatMap(t=>t.clips));drawList()}},true);
+// Ctrl/Cmd + scroll zooms the editors, never the web page
+addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{capture:true,passive:false});
 </script>
 </body></html>
