@@ -1184,7 +1184,7 @@ $('#mix').addEventListener('click',e=>{const d=e.target.dataset;
  if(d.rt!=null){const{r}=pad(+d.rt);return routeMenu(e.clientX,e.clientY,r)}
  if(d.busadd!=null){const n=B.indexOf(mch)+1,list=S.flatMap(s=>s.regions.map(r=>({s,r}))).filter(({r})=>r.k>=0&&r.bus!=n);
   if(!list.length)return say('No pads left to add.');menu(e.clientX,e.clientY,list.map(({s,r})=>[keys[r.k].label+': '+padName(s,r),()=>setBus(r,n)]))}});
-$('#mix').addEventListener('change',e=>{const k=e.target.dataset.mx;if(!k)return;e.stopPropagation();const n=k=='src'?'side':'delay';fxEdit(mch,n)[k]=k=='src'?e.target.value:+e.target.value;e.target.blur();chan(mch);syncCh(mch);drawMix()});
+$('#mix').addEventListener('change',e=>{const k=e.target.dataset.mx;if(!k)return;e.stopPropagation();const n=k=='src'?'side':k.startsWith('drv')?'drive':'delay';fxEdit(mch,n)[k]=k=='src'?e.target.value:+e.target.value;e.target.blur();chan(mch);syncCh(mch);drawMix()});
 // leaving the piano roll mid-take keeps the song playing
 function keepTake(){if(!rec)return;const at=(rec.c?rc.at:rec.from)*16+Math.max(0,(ac.currentTime-rec.t0)/rec.sd),h=head;endRec();head=at;play();head=h}
 const syncToggles=()=>{document.querySelector('[data-a=metro]').classList.toggle('on',metro)};
@@ -1491,11 +1491,11 @@ const uiBase=ui;ui=(...a)=>{const r=uiBase(...a);syncShow();return r};
 document.addEventListener('change',e=>{if(!e.target.matches('[data-rt]'))return;const r=reg();r.timed=!!e.target.value;if(r.timed&&r.sync=='off')r.sync='tempo';live(r);ui();
  if(r.timed){document.body.dataset.sub='wave';document.querySelector('[data-a="zreg"]').click()}});
 syncBtn.onpointerdown=e=>e.stopPropagation();
-syncBtn.onclick=async e=>{e.stopPropagation();const sm=smp(),r=reg();let n=r.timed?r.beats:0,f=r.timed&&r.sync||'off';
+syncBtn.onclick=async e=>{e.stopPropagation();const sm=smp(),r=reg();let n=r.timed?r.beats:0,f=r.timed&&r.sync||'tempo';
  const v=await modal((box,el,close)=>{const row=()=>{const d=el(box,'div',{className:'brow'});return(t,go)=>el(d,'button',{type:'button',textContent:t,onclick:go})};
   el(box,'p',{textContent:'Beats (marks the region, sound unchanged)'});const a=row(),num=el(box,'p',{}),h=el(box,'p',{textContent:'Follow tempo'}),b=row(),warn=el(box,'p',{textContent:'Changing pitch may land between musical keys.'});
   const set=x=>{n=x<1?0:Math.min(64,Math.round(x));draw_()};a('None',()=>set(0));a('−',()=>set(n-1));a('+',()=>set(n?n+1:4));
-  const opts=[['off','Off'],['tempo','Keep pitch'],['repitch','Change pitch']].map(([k,t])=>[k,b(t,()=>{f=k;draw_()})]);
+  const opts=[['tempo','Keep pitch'],['repitch','Change pitch'],['off','Off']].map(([k,t])=>[k,b(t,()=>{f=k;draw_()})]);
   const split=el(box,'button',{textContent:'Split beats to empty pads',onclick:()=>close(1)});el(box,'button',{textContent:'Done',onclick:()=>close(2)});
   function draw_(){if(!n)f='off';num.textContent=n?n+' beats':'None';for(const[k,o]of opts){o.classList.toggle('on',k==f);o.disabled=!n}split.disabled=!n;warn.hidden=f!='repitch'}draw_()});
  if(!v)return;r.timed=!!n;if(n)r.beats=n;r.sync=f;sm.regions.forEach(live);ui();draw();
