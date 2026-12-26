@@ -535,7 +535,7 @@ function moveToPad(r,i){const other=pad(i).r;if(other)other.k=r.k;r.k=i;ui()}
 function capture(id,t,r){if(rec&&(!rec.c||t==rec.s)){const at=(ac.currentTime-rec.t0)/rec.sd;if(at>-1)rec.notes.push(rec.live[id]={m:t,r,s:Math.max(0,at),l:.5})}}
 function down(id,i){if(held[id])return;const{s,r}=pad(i);if(!r)return;const n=s.regions.indexOf(r);kb=null;cur=S.indexOf(s);R=n;held[id]=trigger(s,n)||1;capture(id,s,n);ui()}
 function downNote(id,num){if(held[id]||!kb)return;held[id]=note(kb,num);capture(id,kb,num)}
-function up(id){const v=held[id],n=rec?.live[id];if(n){n.l=Math.max(.25,(ac.currentTime-rec.t0)/rec.sd-n.s);delete rec.live[id]}if(v&&(v.env||v.mode=='hold'))kill(v);delete held[id]}
+function up(id){const v=held[id],n=rec?.live[id];if(n){n.l=Math.max(.25,Math.min(rollS?rc.bars*16-n.s:1e9,(ac.currentTime-rec.t0)/rec.sd-n.s));delete rec.live[id]}if(v&&(v.env||v.mode=='hold'))kill(v);delete held[id]}
 function stop(){clearInterval(timer);song=null;voices.forEach(v=>kill(v));$('#head')?.remove()}
 function play(){endRec();stop();const sd=15/bpm(),end=Math.ceil(Math.max(16,...tracks().flatMap(s=>s.clips.map(c=>(c.at+c.bars)*16)))),A=loop&&loop[0]*16,B=loop&&loop[1]*16;
  let from=Math.floor(head),step=0,base=0;if(loop){if(from<A||from>=B)from=A}else if(from>=end)from=0;
@@ -885,10 +885,10 @@ $('#grid').onpointerdown=e=>{const s=rollS,b=$('#grid').getBoundingClientRect(),
  const x=e.clientX,y=e.clientY,st=e.altKey?0:snap;
  if(velMode){if(!n)return;const g=sel.has(n)?[...sel]:[n],base=g.map(m=>m.vel??1),y0=e.clientY;sel=new Set(g);onpointermove=m=>{g.forEach((o,i)=>o.vel=Math.max(.05,Math.min(1,base[i]+(y0-m.clientY)/120)));drawRoll()};onpointerup=()=>onpointermove=onpointerup=null;return drawRoll()}
  if(!n&&e.pointerType==='touch'){const t0=e.timeStamp,px=e.clientX,py=e.clientY;onpointerup=u=>{onpointermove=onpointerup=null;if(!u||u.pointerId===-1||u.timeStamp-t0>400||Math.hypot(u.clientX-px,u.clientY-py)>8)return;
-   const p=(x-b.left)/SW,row=Math.floor((y-b.top)/RH),m={r:s.midi?HI-row:row,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?m.r<LO||m.r>HI:!s.regions[m.r])||p<0||p>=rc.bars*16)return;rc.notes.push(m);fire(s,m.r,0,.2);drawRoll()};return}
+   const p=(x-b.left)/SW,row=Math.floor((y-b.top)/RH),m={r:s.midi?HI-row:row,s:st?Math.floor(p/st)*st:p,l:st||1};n.l=Math.min(n.l,rc.bars*16-n.s);if((s.midi?m.r<LO||m.r>HI:!s.regions[m.r])||p<0||p>=rc.bars*16)return;rc.notes.push(m);fire(s,m.r,0,.2);drawRoll()};return}
  if(!n){const p=(x-b.left)/SW;const row=Math.floor((y-b.top)/RH);n={r:s.midi?HI-row:row,s:st?Math.floor(p/st)*st:p,l:st||1};if((s.midi?n.r<LO||n.r>HI:!s.regions[n.r])||p<0||p>=rc.bars*16)return;rc.notes.push(n);fire(s,n.r,0,.2)}
  const size=i!=null&&e.offsetX>e.target.clientWidth-Math.min(8,e.target.clientWidth/3),o={...n};sel=new Set([n]);drawRoll();
- onpointermove=m=>{const q=st&&!m.altKey,d=(m.clientX-x)/SW,dx=q?Math.round(d/st)*st:d;if(size)n.l=Math.max(q?st:.25,o.l+dx);else{n.s=Math.max(0,Math.min(rc.bars*16-.25,o.s+dx));const dy=Math.round((m.clientY-y)/RH);n.r=s.midi?Math.max(LO,Math.min(HI,o.r-dy)):Math.max(0,Math.min(s.regions.length-1,o.r+dy))}drawRoll()};
+ onpointermove=m=>{const q=st&&!m.altKey,d=(m.clientX-x)/SW,dx=q?Math.round(d/st)*st:d;if(size)n.l=Math.min(rc.bars*16-n.s,Math.max(q?st:.25,o.l+dx));else{n.s=Math.max(0,Math.min(rc.bars*16-Math.min(n.l,rc.bars*16),o.s+dx));const dy=Math.round((m.clientY-y)/RH);n.r=s.midi?Math.max(LO,Math.min(HI,o.r-dy)):Math.max(0,Math.min(s.regions.length-1,o.r+dy))}drawRoll()};
  onpointerup=()=>onpointermove=onpointerup=null};
 $('#grid').oncontextmenu=e=>e.preventDefault();
 function show(w){keepTake();binding=null;if(song?.only)stop();rollS=null,velMode=false;$('#samp').hidden=w!='s';win.hidden=w!='p';$('#mix').hidden=w!='m';document.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w==w));ui()}
@@ -988,7 +988,7 @@ $('#rr').onpointerdown=e=>{if(e.button)return;const q=$('#rr').getBoundingClient
   onpointerup=()=>{onpointermove=onpointerup=null;if(!moved)loop=null;song?.relo();hsSync();drawList()};return}
  const l=$('#rr').getBoundingClientRect().left,on=!!song;endRec();stop();const set=m=>head=start=rc.at*16+Math.max(0,Math.min(rc.bars*16-1,Math.floor((m.clientX-l)/SW)));set(e);onpointermove=set;onpointerup=()=>{onpointermove=onpointerup=null;if(on)play()}};
 function pasteNotes(at,row){const s=rollS;if(!clip.length)return;const s0=Math.min(...clip.map(n=>n.s)),top=s.midi?Math.max(...clip.map(n=>n.r)):Math.min(...clip.map(n=>n.r)),dr=row==null?0:row-top;
- const place=at=>clip.map(n=>({...n,s:at+n.s-s0,r:n.r+dr})).filter(n=>(s.midi?n.r>=LO&&n.r<=HI:s.regions[n.r])&&!rc.notes.some(m=>m.r==n.r&&m.s==n.s));
+ const place=at=>clip.map(n=>({...n,l:Math.min(n.l,rc.bars*16-(at+n.s-s0)),s:at+n.s-s0,r:n.r+dr})).filter(n=>(s.midi?n.r>=LO&&n.r<=HI:s.regions[n.r])&&!rc.notes.some(m=>m.r==n.r&&m.s==n.s));
  let add=place(at);if(!add.length)add=place(Math.max(...clip.map(n=>n.s+n.l)));
  if(add.length){rc.notes.push(...add);rc.bars=Math.max(rc.bars,Math.floor(Math.max(...add.map(n=>n.s))/16)+1);fitClips(s)}sel=new Set(add);ui()}
 let tap=null;
