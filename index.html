@@ -1692,5 +1692,9 @@ const load=()=>{const end=Math.max(0,...S.flatMap(t=>t.clips.map(c=>c.at+c.bars)
 // an effect box is never narrower than its title
 {const fit=()=>{for(const u of document.querySelectorAll('#mix .unit')){const w=u.querySelector('legend')?.offsetWidth;if(w)u.style.minWidth=w+24+'px'}for(const u of document.querySelectorAll('#mix .unit')){const n=u.nextElementSibling;u.classList.toggle('eol',!n||n.offsetTop!==u.offsetTop)}};
 new MutationObserver(fit).observe($('#mix'),{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});addEventListener('resize',fit);document.fonts?.ready.then(fit)}
+// Ctrl/Cmd+S saves the project; Ctrl/Cmd+A selects every clip in the playlist
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
+ if(k=='s'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)saveProject(e.shiftKey)}
+ else if(k=='a'&&!rollS&&!e.target.matches('input,textarea,select')&&$('#tl')?.offsetParent){e.preventDefault();e.stopImmediatePropagation();csel=new Set(tracks().flatMap(t=>t.clips));drawList()}},true);
 </script>
 </body></html>
